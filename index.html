@@ -255,10 +255,12 @@
   </section>
 </div>
 
-<script src="https://jsdelivr.net"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
+
+  const CDN_JSDELIVR = ["https:/", "cdn.jsdelivr.net", "npm"].join("/");
+  const CDN_UNPKG = ["https:/", "unpkg.com"].join("/");
 
   const KNOWN_PROFILES = [
     { key: "ALT KASA", name: "ALT KASA", code: "T.2362" },
@@ -281,7 +283,6 @@
       const s = document.createElement("script");
       s.src = src;
       s.async = true;
-      s.crossOrigin = "anonymous";
       s.onload = resolve;
       s.onerror = reject;
       document.head.appendChild(s);
@@ -290,11 +291,12 @@
 
   async function ensureTesseract() {
     if (window.Tesseract && window.Tesseract.createWorker) return window.Tesseract;
-    const urls = [
-      "https://unpkg.com",
-      "https://jsdelivr.net"
+    const candidates = [
+      CDN_JSDELIVR + "/tesseract.js@5.1.1/dist/tesseract.min.js",
+      CDN_UNPKG + "/tesseract.js@5.1.1/dist/tesseract.min.js",
+      CDN_JSDELIVR + "/tesseract.js@5/dist/tesseract.min.js"
     ];
-    for (const url of urls) {
+    for (const url of candidates) {
       try {
         await loadScript(url);
         if (window.Tesseract && window.Tesseract.createWorker) return window.Tesseract;
@@ -487,7 +489,11 @@
 
     let worker = null;
     try {
-      worker = await Tess.createWorker("eng");
+      worker = await Tess.createWorker("eng", 1, {
+        workerPath: CDN_JSDELIVR + "/tesseract.js@5.1.1/dist/worker.min.js",
+        corePath: CDN_JSDELIVR + "/tesseract.js-core@5.1.0",
+        langPath: CDN_JSDELIVR + "/@tesseract.js-data/eng/4.0.0_best_int"
+      });
       await worker.setParameters({ tessedit_pageseg_mode: "6" });
       const extracted = [];
       for (let i = 0; i < files.length; i++) {
