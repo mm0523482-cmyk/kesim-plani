@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alüminyum Profil Kesim Planlayıcı</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --surface: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 16px; }
+    header h1 { margin: 0 0 4px; font-size: 1.35rem; color: #60a5fa; }
+    header p { margin: 0; font-size: 0.86rem; color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 0.8fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .roi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 8px 0 10px;
+      background: var(--surface);
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    @media (max-width: 560px) {
+      .row-3, .roi-grid { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    textarea { min-height: 76px; resize: vertical; margin-top: 6px; }
+    .scroll-box {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 300px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+    .cuts-table {
+      width: 100%;
+      min-width: 580px;
+      border-collapse: collapse;
+    }
+    .cuts-table th,
+    .cuts-table td {
+      padding: 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    .cuts-table th { font-size: 0.8rem; color: var(--muted); }
+    button, .cam-btn {
+      display: inline-block;
+      text-align: center;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+    }
+    .cam-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .cam-btn { background: var(--primary); margin: 0; }
+    .gallery-btn { background: #475569; margin: 0; }
+    .btn-add { width: 100%; background: #475569; margin-bottom: 12px; }
+    .btn-parse { width: 100%; background: var(--primary); margin-top: 6px; margin-bottom: 12px; }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn-calc { background: var(--success); }
+    .btn-clear { background: var(--danger); }
+    .btn-del { background: var(--danger); padding: 7px 10px; }
+    .status {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      background: #172554;
+      border: 1px solid #2563eb;
+      color: #bfdbfe;
+      line-height: 1.45;
+    }
+    .gallery {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 8px 0;
+    }
+    .gallery img {
+      width: 68px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .gallery img.active { border-color: var(--primary); }
+    .preview {
+      display: none;
+      text-align: center;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      margin-top: 6px;
+    }
+    .preview canvas {
+      max-width: 100%;
+      max-height: 290px;
+      border-radius: 6px;
+    }
+    .results-scroll {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 540px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 10px;
+    }
+    .results-inner { min-width: 560px; }
+    .summary {
+      font-size: 0.9rem;
+      color: #93c5fd;
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+    .bar-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .bar-head {
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+      line-height: 1.5;
+    }
+    .bar-track {
+      display: flex;
+      height: 34px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0f172a;
+    }
+    .seg {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #fff;
+      border-right: 1px solid rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 0 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Alüminyum Profil Kesim Planlayıcı</h1>
+      <p>HTTPS / GitHub Pages: sabit sütun kırpma (Kod, Ölçü, Adet) ve otomatik satır birleştirme</p>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Proje ve Boy Bilgileri</h2>
+        <div class="row-3">
+          <div>
+            <label for="projectName">Müşteri / Proje Adı</label>
+            <input type="text" id="projectName" placeholder="Müşteri veya proje adı" />
+          </div>
+          <div>
+            <label for="stockLength">Profil Boyu Seçimi (cm / mm)</label>
+            <select id="stockLength">
+              <option value="auto">Otomatik (700 / 650 / 600)</option>
+              <option value="7000">700 cm (7000 mm)</option>
+              <option value="6500">650 cm (6500 mm)</option>
+              <option value="6000">600 cm (6000 mm)</option>
+            </select>
+          </div>
+          <div>
+            <label for="bladeThickness">Testere Payı (mm)</label>
+            <input type="number" id="bladeThickness" value="4" min="0" />
+          </div>
+        </div>
+
+        <h2>2. Kesim Listesi (#, Kod, Ad, Ölçü, Adet)</h2>
+        <div class="scroll-box">
+          <table class="cuts-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Profil Kodu</th>
+                <th>Profil Adı</th>
+                <th>Ölçü (mm)</th>
+                <th>Adet</th>
+                <th>Sil</th>
+              </tr>
+            </thead>
+            <tbody id="cutsBody"></tbody>
+          </table>
+        </div>
+        <button type="button" class="btn-add" id="addRowBtn">+ Yeni Satır Ekle</button>
+
+        <h2>3. Kamera ve Sabit Tablo Alanı (ROI %)</h2>
+        <div class="cam-row">
+          <label class="cam-btn" for="cameraInput">Kamerayla Çek</label>
+          <label class="cam-btn gallery-btn" for="imageFiles">Galeriden Seç (Çoklu)</label>
+        </div>
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" />
+        <input type="file" id="imageFiles" accept="image/*" multiple style="display:none;" />
+
+        <div class="roi-grid">
+          <div>
+            <label for="roiTop">Tablo Üst % (y1)</label>
+            <input type="number" id="roiTop" value="36" min="0" max="95" />
+          </div>
+          <div>
+            <label for="roiBottom">Tablo Alt % (y2)</label>
+            <input type="number" id="roiBottom" value="76" min="5" max="100" />
+          </div>
+          <div>
+            <label for="roiCode">Kod Sütunu % (x1-x2)</label>
+            <input type="text" id="roiCode" value="12-26" />
+          </div>
+          <div>
+            <label for="roiMeasure">Ölçü / Adet % (x1-x2)</label>
+            <input type="text" id="roiMeasure" value="48-68" />
+          </div>
+        </div>
+
+        <div class="status" id="aiStatus"></div>
+        <div class="gallery" id="imageGallery"></div>
+        <div class="preview" id="previewBox">
+          <canvas id="roiCanvas"></canvas>
+        </div>
+
+        <label for="rawPaste" style="margin-top:10px;">Okunan / Yapıştırılan Satırlar (düzenleyip ekleyebilirsiniz)</label>
+        <textarea id="rawPaste" placeholder="T.2362 2873 2"></textarea>
+        <button type="button" class="btn-parse" id="parseBtn">Satırlardan Süz, Birleştir ve Ekle</button>
+
+        <div class="actions">
+          <button type="button" class="btn-calc" id="calcBtn">Kesim Planını Hesapla</button>
+          <button type="button" class="btn-clear" id="clearBtn">Verileri Temizle</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4. Kesim Sonuçları ve Artan Parçalar</h2>
+        <div class="summary" id="resultsSummary"></div>
+        <div class="results-scroll">
+          <div class="results-inner" id="resultsContainer"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const sheetColors = [
+      '#2563eb', '#16a34a', '#ea580c', '#7c3aed', '#0d9488',
+      '#db2777', '#ca8a04', '#0284c7', '#4f46e5', '#059669'
+    ];
+
+    const tripleCode = 'T.2357 / T.2358 / T.2367';
+    const tripleName = 'TEK TARAFLI TUTAMAK / ÇİFT TARAFLI TUTAMAK / SÜRME İSPANYOLET PROFİLİ';
+
+    const profileNames = {
+      'T.2351': '3 KANALLI ÜST KASA',
+      'T.2352': '3 KANALLI ALT KASA',
+      'T.2353': '3 KANALLI YAN KASA',
+      'T.2354': 'YAN KASA İÇ PROFİLİ',
+      'T.2355': 'CAM BAZASI',
+      'T.2356': 'ÇEKME BAZA PROFİLİ',
+      'T.2357': 'TEK TARAFLI TUTAMAK',
+      'T.2358': 'ÇİFT TARAFLI TUTAMAK',
+      'T.2359': 'ORTA BİRLEŞİM PROFİLİ',
+      'T.2360': 'KÖŞE DÖNÜŞ PROFİLİ',
+      'T.2361': '4 KANALLI ÜST KASA',
+      'T.2362': '4 KANALLI ALT KASA',
+      'T.2363': '4 KANALLI YAN KASA',
+      'T.2365': '3 KANALLI EŞİKSİZ ALT KASA',
+      'T.2366': '4 KANALLI EŞİKSİZ ALT KASA',
+      'T.2367': 'SÜRME İSPANYOLET PROFİLİ',
+      [tripleCode]: tripleName
+    };
+
+    let nextSheetId = 0;
+    const sheetRegistry = new Map();
+    let lastPreviewImage = null;
+
+    function getSheetColor(sheetId) {
+      return sheetColors[(sheetId - 1) % sheetColors.length];
+    }
+
+    function registerSheet(metaText) {
+      nextSheetId += 1;
+      const id = nextSheetId;
+      sheetRegistry.set(id, metaText || `Sayfa ${id}`);
+      return id;
+    }
+
+    function normalizeCode(raw) {
+      const matches = String(raw || '').toUpperCase().match(/[T7]\s*\.?\s*\d{4}/g);
+      if (!matches || !matches.length) return String(raw || '').trim().toUpperCase();
+      const cleaned = matches.map(m => 'T.' + m.replace(/\D/g, ''));
+      const hasTriple =
+        cleaned.includes('T.2357') ||
+        cleaned.includes('T.2358') ||
+        cleaned.includes('T.2367');
+      if (hasTriple && cleaned.length >= 2) return tripleCode;
+      if (
+        cleaned.includes('T.2357') &&
+        cleaned.includes('T.2358') &&
+        cleaned.includes('T.2367')
+      ) {
+        return tripleCode;
+      }
+      return cleaned.join(' / ');
+    }
+
+    function mergeDuplicateRowsInSheet(rows) {
+      const merged = new Map();
+      rows.forEach(item => {
+        const code = normalizeCode(item.code);
+        const length = parseInt(item.length, 10);
+        const qty = parseInt(item.qty, 10);
+        if (!code || !(length > 0) || !(qty > 0)) return;
+        const key = `${code}|${length}`;
+        if (!merged.has(key)) {
+          merged.set(key, {
+            code,
+            name: profileNames[code] || item.name || 'PROFİL',
+            length,
+            qty: 0
+          });
+        }
+        merged.get(key).qty += qty;
+      });
+      return Array.from(merged.values());
+    }
+
+    function addCutRow(code = '', name = '', length = '', qty = '', sheetId = null) {
+      const hasContent = Boolean(code || name || length || qty);
+      const assignedSheet =
+        sheetId || (nextSheetId > 0 ? nextSheetId : (hasContent ? registerSheet('Manuel Giriş') : 1));
+      const tbody = document.getElementById('cutsBody');
+      const tr = document.createElement('tr');
+      tr.dataset.sheetId = String(assignedSheet);
+
+      const tdNum = document.createElement('td');
+      const badge = document.createElement('span');
+      badge.className = 'row-num';
+      badge.textContent = `#${assignedSheet}`;
+      badge.title = sheetRegistry.get(assignedSheet) || `Sayfa ${assignedSheet}`;
+      badge.style.cssText =
+        `display:inline-block;padding:4px 8px;border-radius:6px;background:${getSheetColor(assignedSheet)};color:#fff;font-weight:700;font-size:0.82rem;`;
+      tdNum.appendChild(badge);
+
+      const tdCode = document.createElement('td');
+      const inCode = document.createElement('input');
+      inCode.type = 'text';
+      inCode.className = 'cut-code';
+      inCode.placeholder = 'Kod';
+      inCode.value = code;
+      tdCode.appendChild(inCode);
+
+      const tdName = document.createElement('td');
+      const inName = document.createElement('input');
+      inName.type = 'text';
+      inName.className = 'cut-name';
+      inName.placeholder = 'Profil Adı';
+      inName.value = name;
+      tdName.appendChild(inName);
+
+      inCode.addEventListener('blur', () => {
+        const normalized = normalizeCode(inCode.value);
+        if (profileNames[normalized]) {
+          inCode.value = normalized;
+          inName.value = profileNames[normalized];
+        }
+      });
+
+      const tdLen = document.createElement('td');
+      const inLen = document.createElement('input');
+      inLen.type = 'number';
+      inLen.className = 'cut-length';
+      inLen.placeholder = 'mm';
+      inLen.value = length;
+      tdLen.appendChild(inLen);
+
+      const tdQty = document.createElement('td');
+      const inQty = document.createElement('input');
+      inQty.type = 'number';
+      inQty.className = 'cut-qty';
+      inQty.min = '1';
+      inQty.placeholder = 'Adet';
+      inQty.value = qty;
+      tdQty.appendChild(inQty);
+
+      const tdDel = document.createElement('td');
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-del';
+      delBtn.textContent = 'X';
+      delBtn.addEventListener('click', () => tr.remove());
+      tdDel.appendChild(delBtn);
+
+      tr.append(tdNum, tdCode, tdName, tdLen, tdQty, tdDel);
+      tbody.appendChild(tr);
+    }
+    function parseRange(str, defStart, defEnd) {
+      const parts = String(str || '').split('-').map(v => parseFloat(v.trim()));
+      const a = Number.isFinite(parts[0]) ? Math.max(0, Math.min(98, parts[0])) : defStart;
+      const b = Number.isFinite(parts[1]) ? Math.max(a + 2, Math.min(100, parts[1])) : defEnd;
+      return [a / 100, b / 100];
+    }
+
+    function getRoiSettings() {
+      const top = Math.max(0, Math.min(90, parseFloat(document.getElementById('roiTop').value) || 36)) / 100;
+      const bottom = Math.max(top + 0.05, Math.min(1, (parseFloat(document.getElementById('roiBottom').value) || 76) / 100));
+      const [codeX1, codeX2] = parseRange(document.getElementById('roiCode').value, 12, 26);
+      const [measX1, measX2] = parseRange(document.getElementById('roiMeasure').value, 48, 68);
+      return { top, bottom, codeX1, codeX2, measX1, measX2 };
+    }
+
+    function drawRoiOverlay(img) {
+      if (!img) return;
+      const canvas = document.getElementById('roiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+
+      const r = getRoiSettings();
+      const h = (r.bottom - r.top) * img.height;
+      ctx.lineWidth = Math.max(3, img.width * 0.004);
+
+      ctx.strokeStyle = '#3b82f6';
+      ctx.strokeRect(r.codeX1 * img.width, r.top * img.height, (r.codeX2 - r.codeX1) * img.width, h);
+
+      ctx.strokeStyle = '#22c55e';
+      ctx.strokeRect(r.measX1 * img.width, r.top * img.height, (r.measX2 - r.measX1) * img.width, h);
+    }
+
+    function cropColumnCanvas(img, x1, x2, y1, y2) {
+      const sx = Math.round(x1 * img.width);
+      const sy = Math.round(y1 * img.height);
+      const sw = Math.max(10, Math.round((x2 - x1) * img.width));
+      const sh = Math.max(10, Math.round((y2 - y1) * img.height));
+      const scale = sw < 500 ? 3 : 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = sw * scale;
+      canvas.height = sh * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const v = gray > 170 ? 255 : (gray < 120 ? 0 : gray);
+        d[i] = v;
+        d[i + 1] = v;
+        d[i + 2] = v;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return canvas;
+    }
+
+    function loadImageElement(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('read'));
+        reader.onload = e => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('img'));
+          img.onload = () => resolve({ img, dataUrl: e.target.result });
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error(src));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ensureOcrEngine() {
+      if (typeof window.Tesseract !== 'undefined') return true;
+      const cdns = [
+        'https://jsdelivr.net',
+        'https://unpkg.com'
+      ];
+      for (const url of cdns) {
+        try {
+          await loadScript(url);
+          if (typeof window.Tesseract !== 'undefined') return true;
+        } catch (e) {
+          // Sonraki CDN adresini dene
+        }
+      }
+      return false;
+    }
+
+    function pairColumnsToRows(codeText, measureText) {
+      const codeLines = codeText
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(l => /[T7]\s*[.,]?\s*23\d{2}/i.test(l));
+
+      const measureLines = measureText
+        .split(/\r?\n/)
+        .map(l => l.match(/\d+/g) || [])
+        .filter(nums => nums.length >= 2);
+
+      const paired = [];
+      const count = Math.min(codeLines.length, measureLines.length);
+      for (let i = 0; i < count; i++) {
+        const code = normalizeCode(codeLines[i]);
+        const length = parseInt(measureLines[i][0], 10);
+        const qty = parseInt(measureLines[i][1], 10);
+        if (code && length > 0 && qty > 0) {
+          paired.push({ code, name: profileNames[code] || 'PROFİL', length, qty });
+        }
+      }
+      return mergeDuplicateRowsInSheet(paired);
+    }
+
+    function parseProfileLines(rawText) {
+      const extracted = [];
+      rawText.split(/\r?\n/).forEach(line => {
+        const clean = line.replace(/[|[\]()]/g, ' ').replace(/\t+/g, ' ').replace(/\s+/g, ' ').trim();
+        const codeMatches = clean.match(/[T7]\s*[.,]?\s*(23\d{2})/gi);
+        if (!codeMatches || !codeMatches.length) return;
+        const code = normalizeCode(codeMatches.map(m => 'T.' + m.replace(/\D/g, '')).join(' / '));
+        const lastMatch = codeMatches[codeMatches.length - 1];
+        const afterCode = clean.slice(clean.lastIndexOf(lastMatch) + lastMatch.length).trim();
+        const nums = afterCode.match(/(\d{2,4})\s+(\d{1,4})\b/);
+        if (!nums) return;
+        extracted.push({
+          code,
+          name: profileNames[code] || 'PROFİL',
+          length: parseInt(nums[1], 10),
+          qty: parseInt(nums[2], 10)
+        });
+      });
+      return mergeDuplicateRowsInSheet(extracted);
+    }
+
+    function packPieces(pieces, stockLength, blade) {
+      const sorted = [...pieces].sort((a, b) => b.length - a.length);
+      const bars = [];
+      sorted.forEach(piece => {
+        if (piece.length > stockLength) return;
+        let placed = false;
+        for (let i = 0; i < bars.length; i++) {
+          const used = bars[i].reduce((sum, p) => sum + p.length + blade, 0);
+          if (used + piece.length <= stockLength) {
+            bars[i].push(piece);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) bars.push([piece]);
+      });
+      const totalWaste = bars.reduce((total, bar) => {
+        const cutsSum = bar.reduce((sum, p) => sum + p.length, 0);
+        const bladeLoss = Math.max(0, bar.length - 1) * blade;
+        return total + Math.max(0, stockLength - cutsSum - bladeLoss);
+      }, 0);
+      return { bars, totalWaste };
+    }
+
+    function pickBestStockForGroup(pieces, mode, blade) {
+      const maxPiece = Math.max(...pieces.map(p => p.length));
+      if (mode !== 'auto') {
+        const fixed = parseFloat(mode);
+        return { stockLength: fixed, ...packPieces(pieces, fixed, blade) };
+      }
+      const candidates = [6000, 6500, 7000].filter(len => len >= maxPiece);
+      if (!candidates.length) return { stockLength: 7000, bars: [], totalWaste: 0 };
+      let best = null;
+      candidates.forEach(len => {
+        const res = packPieces(pieces, len, blade);
+        if (
+          !best ||
+          res.totalWaste < best.totalWaste ||
+          (res.totalWaste === best.totalWaste && res.bars.length < best.bars.length)
+        ) {
+          best = { stockLength: len, ...res };
+        }
+      });
+      return best;
+    }
+
+    function formatBarFormula(bar) {
+      const grouped = [];
+      const map = new Map();
+      bar.forEach(p => {
+        const key = `${p.sheetId}|${p.length}`;
+        if (!map.has(key)) {
+          const entry = { sheetId: p.sheetId, length: p.length, count: 0 };
+          map.set(key, entry);
+          grouped.push(entry);
+        }
+        map.get(key).count += 1;
+      });
+      return grouped
+        .map(g => {
+          const color = getSheetColor(g.sheetId);
+          return `<span style="display:inline-block;padding:2px 7px;margin:2px;border-radius:6px;background:${color};color:#fff;font-weight:700;">(#${g.sheetId}: mm ${g.length}(${g.count}))</span>`;
+        })
+        .join(' + ');
+    }
+
+    function clearAllData() {
+      nextSheetId = 0;
+      sheetRegistry.clear();
+      lastPreviewImage = null;
+      document.getElementById('projectName').value = '';
+      document.getElementById('stockLength').value = 'auto';
+      document.getElementById('bladeThickness').value = '4';
+      document.getElementById('rawPaste').value = '';
+      document.getElementById('cameraInput').value = '';
+      document.getElementById('imageFiles').value = '';
+      document.getElementById('imageGallery').innerHTML = '';
+      document.getElementById('previewBox').style.display = 'none';
+      const status = document.getElementById('aiStatus');
+      status.style.display = 'none';
+      status.textContent = '';
+      document.getElementById('cutsBody').innerHTML = '';
+      document.getElementById('resultsSummary').textContent = '';
+      document.getElementById('resultsContainer').textContent = '';
+    }
+
+    function calculateOptimalCuts() {
+      const mode = document.getElementById('stockLength').value;
+      const blade = Math.max(0, parseFloat(document.getElementById('bladeThickness').value) || 0);
+      const projectName = document.getElementById('projectName').value.trim() || '-';
+      const container = document.getElementById('resultsContainer');
+      const summary = document.getElementById('resultsSummary');
+      container.innerHTML = '';
+
+      const rows = document.querySelectorAll('#cutsBody tr');
+      const groups = new Map();
+      const usedSheets = new Set();
+
+      rows.forEach(row => {
+        const sheetId = parseInt(row.dataset.sheetId || '1', 10);
+        const code = normalizeCode(row.querySelector('.cut-code').value) || 'GENEL';
+        const name = profileNames[code] || row.querySelector('.cut-name').value.trim() || 'PROFİL';
+        const length = parseFloat(row.querySelector('.cut-length').value);
+        const qty = parseInt(row.querySelector('.cut-qty').value, 10);
+        if (length > 0 && qty > 0) {
+          usedSheets.add(sheetId);
+          if (!groups.has(code)) groups.set(code, []);
+          for (let i = 0; i < qty; i++) {
+            groups.get(code).push({ sheetId, code, name, length });
+          }
+        }
+      });
+
+      if (groups.size === 0) {
+        summary.textContent = '';
+        container.textContent = 'Geçerli ölçü ve adet girin.';
+        return;
+      }
+
+      const legendHtml = Array.from(usedSheets)
+        .sort((a, b) => a - b)
+        .map(id => {
+          const meta = sheetRegistry.get(id) || `Sayfa ${id}`;
+          return `<span style="display:inline-block;padding:3px 8px;margin:3px 4px 0 0;border-radius:6px;background:${getSheetColor(id)};color:#fff;font-size:0.8rem;font-weight:700;">#${id}: ${meta}</span>`;
+        })
+        .join('');
+
+      let totalBars = 0;
+      let barCounter = 0;
+
+      groups.forEach((pieces, code) => {
+        const chosen = pickBestStockForGroup(pieces, mode, blade);
+        totalBars += chosen.bars.length;
+        chosen.bars.forEach(bar => {
+          barCounter += 1;
+          const cutsSum = bar.reduce((sum, p) => sum + p.length, 0);
+          const bladeLoss = Math.max(0, bar.length - 1) * blade;
+          const waste = Math.max(0, chosen.stockLength - cutsSum - bladeLoss);
+
+          const card = document.createElement('div');
+          card.className = 'bar-card';
+          const head = document.createElement('div');
+          head.className = 'bar-head';
+          head.innerHTML =
+            `<strong>Boy #${barCounter} [${code} - ${bar[0].name}] — ${chosen.stockLength / 10} cm (${chosen.stockLength} mm)</strong>` +
+            `<div style="margin:6px 0;">${formatBarFormula(bar)}</div>` +
+            `<div style="color:#ef4444;font-weight:700;">Kalan (Artan): mm ${waste.toFixed(0)}</div>`;
+          card.appendChild(head);
+
+          const track = document.createElement('div');
+          track.className = 'bar-track';
+          bar.forEach(p => {
+            const seg = document.createElement('div');
+            seg.className = 'seg';
+            seg.style.width = `${(p.length / chosen.stockLength) * 100}%`;
+            seg.style.background = getSheetColor(p.sheetId);
+            seg.textContent = `#${p.sheetId}:${p.length}`;
+            track.appendChild(seg);
+          });
+          if (waste > 0) {
+            const wSeg = document.createElement('div');
+            wSeg.className = 'seg';
+            wSeg.style.width = `${(waste / chosen.stockLength) * 100}%`;
+            wSeg.style.background = '#dc2626';
+            wSeg.textContent = `${waste.toFixed(0)}`;
+            track.appendChild(wSeg);
+          }
+          card.appendChild(track);
+          container.appendChild(card);
+        });
+      });
+
+      const modeLabel = mode === 'auto' ? 'Otomatik (700 / 650 / 600 cm)' : `${parseFloat(mode) / 10} cm`;
+      summary.innerHTML =
+        `Proje: ${projectName}<br>Boy Modu: ${modeLabel} | Toplam Gereken Boy: ${totalBars} adet` +
+        `<div style="margin-top:6px;">${legendHtml}</div>`;
+    }
+
+    async function handleSelectedFiles(fileList) {
+      const files = Array.from(fileList || []);
+      const gallery = document.getElementById('imageGallery');
+      const previewBox = document.getElementById('previewBox');
+      const status = document.getElementById('aiStatus');
+      const rawPaste = document.getElementById('rawPaste');
+      if (!files.length) return;
+
+      gallery.innerHTML = '';
+      const loaded = [];
+      for (let i = 0; i < files.length; i++) {
+        const item = await loadImageElement(files[i]);
+        loaded.push({ file: files[i], ...item });
+        const thumb = document.createElement('img');
+        thumb.src = item.dataUrl;
+        if (i === 0) {
+          thumb.classList.add('active');
+          lastPreviewImage = item.img;
+          previewBox.style.display = 'block';
+          drawRoiOverlay(item.img);
+        }
+        thumb.addEventListener('click', () => {
+          gallery.querySelectorAll('img').forEach(el => el.classList.remove('active'));
+          thumb.classList.add('active');
+          lastPreviewImage = item.img;
+          drawRoiOverlay(item.img);
+        });
+        gallery.appendChild(thumb);
+      }
+
+      status.style.display = 'block';
+      status.textContent = 'OCR motoru başlatılıyor...';
+      const ready = await ensureOcrEngine();
+      if (!ready) {
+        status.textContent = 'OCR motoru yüklenemedi. GitHub Pages (https://) bağlantısını kontrol edin.';
+        return;
+      }
+
+      const r = getRoiSettings();
+      const rawLogs = [];
+      let totalAdded = 0;
+
+      for (let i = 0; i < loaded.length; i++) {
+        status.textContent = `Sabit sütunlar okunuyor: ${i + 1} / ${loaded.length}...`;
+        const codeCanvas = cropColumnCanvas(loaded[i].img, r.codeX1, r.codeX2, r.top, r.bottom);
+        const measCanvas = cropColumnCanvas(loaded[i].img, r.measX1, r.measX2, r.top, r.bottom);
+
+        const codeRes = await window.Tesseract.recognize(codeCanvas, 'eng');
+        const measRes = await window.Tesseract.recognize(measCanvas, 'eng', {
+          tessedit_char_whitelist: '0123456789 \n'
+        });
+
+        const codeText = codeRes.data.text || '';
+        const measText = measRes.data.text || '';
+        const rows = pairColumnsToRows(codeText, measText);
+        rawLogs.push(rows.map(x => `${x.code} ${x.length} ${x.qty}`).join('\n') || `${codeText}\n${measText}`);
+
+        if (rows.length > 0) {
+          const sheetId = registerSheet(`Sayfa ${i + 1} (${loaded[i].file.name})`);
+          rows.forEach(row => {
+            addCutRow(row.code, row.name, row.length, row.qty, sheetId);
+            totalAdded += 1;
+          });
+        }
+      }
+
+      rawPaste.value = rawLogs.join('\n\n').trim();
+      if (totalAdded > 0) {
+        status.textContent = `${loaded.length} görselden ${totalAdded} birleştirilmiş satır eklendi.`;
+        calculateOptimalCuts();
+      } else {
+        status.textContent = 'Mavi (Kod) ve yeşil (Ölçü/Adet) kutuları tablonun üstüne hizalayıp tekrar çekin.';
+      }
+    }
+
+    ['roiTop', 'roiBottom', 'roiCode', 'roiMeasure'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => drawRoiOverlay(lastPreviewImage));
+    });
+    document.getElementById('cameraInput').addEventListener('change', e => handleSelectedFiles(e.target.files));
+    document.getElementById('imageFiles').addEventListener('change', e => handleSelectedFiles(e.target.files));
+    document.getElementById('addRowBtn').addEventListener('click', () => addCutRow());
+    document.getElementById('calcBtn').addEventListener('click', calculateOptimalCuts);
+    document.getElementById('clearBtn').addEventListener('click', clearAllData);
+    document.getElementById('stockLength').addEventListener('change', calculateOptimalCuts);
+    document.getElementById('parseBtn').addEventListener('click', () => {
+      const raw = document.getElementById('rawPaste').value.trim();
+      const status = document.getElementById('aiStatus');
+      status.style.display = 'block';
+      const found = parseProfileLines(raw);
+      if (!found.length) {
+        status.textContent = 'Geçerli T.xxxx satırı bulunamadı.';
+        return;
+      }
+      const sheetId = registerSheet('Yapıştırılan Sayfa');
+      found.forEach(r => addCutRow(r.code, r.name, r.length, r.qty, sheetId));
+      status.textContent = `#${sheetId} — ${found.length} birleştirilmiş satır eklendi.`;
+      calculateOptimalCuts();
+    });
+  </script>
+</body>
+</html>
