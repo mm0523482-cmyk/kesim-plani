@@ -1,588 +1,631 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Alüminyum Profil Kesim Planlayıcı</title>
-
 <style>
-:root {
-  --bg:#0b1220;
-  --card:#131d31;
-  --field:#1e293b;
-  --border:#334155;
-  --text:#e2e8f0;
-  --muted:#94a3b8;
-  --green:#16a34a;
-  --red:#dc2626;
-  --accent:#38bdf8;
-}
-* {box-sizing:border-box}
-body {
-  margin:0;padding:12px;
-  font-family:Arial,sans-serif;
-  background:var(--bg);color:var(--text);
-}
-.app {
-  max-width:780px;margin:auto;
-  display:flex;flex-direction:column;gap:12px;
-}
-.card {
-  background:var(--card);
-  border:1px solid var(--border);
-  border-radius:12px;padding:14px;
-  display:flex;flex-direction:column;gap:12px;
-}
-h1 {
-  margin:0;text-align:center;
-  font-size:19px;color:var(--accent);
-}
-.top-grid {
-  display:grid;grid-template-columns:1fr 1fr;gap:10px;
-}
-.field label {
-  display:block;font-size:12px;
-  color:var(--muted);margin-bottom:5px;font-weight:bold;
-}
-.input,.select {
-  width:100%;border:1px solid var(--border);
-  border-radius:9px;padding:10px;
-  font-size:14px;background:var(--field);color:var(--text);
-}
-.btn,.file-btn {
-  border:0;border-radius:10px;padding:12px;
-  font-size:14px;font-weight:bold;color:white;
-  cursor:pointer;width:100%;
-}
-.file-btn {background:#475569;text-align:center}
-.file-btn input {display:none}
-.btn-row {
-  display:grid;grid-template-columns:1fr 1fr;gap:10px;
-}
-.btn-green {background:var(--green)}
-.btn-red {background:var(--red)}
-.btn-blue {background:#0369a1}
-.status {
-  border:1px solid #1d4ed8;background:#0f172a;
-  border-radius:9px;padding:9px 11px;
-  font-size:13px;color:#cbd5e1;
-}
-.table-wrap {overflow-x:auto}
-table {
-  width:100%;min-width:570px;
-  border-collapse:collapse;font-size:13px;
-}
-th,td {
-  border-bottom:1px solid var(--border);
-  padding:8px 5px;text-align:center;
-}
-th {color:var(--muted);font-size:12px}
-td input {
-  width:100%;background:var(--field);color:var(--text);
-  border:1px solid var(--border);border-radius:6px;
-  padding:7px 4px;text-align:center;font-size:12px;
-}
-.del-btn {
-  background:#7f1d1d;color:white;border:0;
-  border-radius:6px;padding:7px;
-}
-.bar-box {
-  background:#0f172a;border:1px solid var(--border);
-  border-radius:9px;padding:10px;margin-bottom:8px;
-  font-size:13px;line-height:1.6;
-}
-.bar-visual {
-  display:flex;height:24px;border-radius:6px;
-  overflow:hidden;background:#1e293b;margin-top:7px;
-}
-.seg {
-  display:flex;align-items:center;justify-content:center;
-  font-size:10px;font-weight:bold;color:#0b1220;
-  background:#38bdf8;border-right:2px solid #0b1220;
-  white-space:nowrap;overflow:hidden;
-}
-.waste {background:#475569;color:white}
-.profile-title {
-  font-weight:bold;color:var(--accent);
-  margin:12px 0 7px;
-}
-.summary {
-  background:#172554;border:1px solid #1d4ed8;
-  border-radius:9px;padding:11px;line-height:1.8;
-}
-@media(max-width:540px) {
-  .top-grid {grid-template-columns:1fr}
-}
+  :root {
+    --bg: #0b1220;
+    --card: #131d31;
+    --field: #1e293b;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --slate: #475569;
+    --green: #16a34a;
+    --red: #dc2626;
+    --accent: #38bdf8;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .app {
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  h1 {
+    margin: 0;
+    text-align: center;
+    font-size: 19px;
+    color: var(--accent);
+  }
+
+  .top-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 5px;
+    font-weight: 700;
+  }
+
+  .input,
+  .select {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 11px;
+    font-size: 14px;
+    background: var(--field);
+    color: var(--text);
+  }
+
+  .btn,
+  .file-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .file-btn {
+    background: var(--slate);
+  }
+
+  .file-btn input {
+    display: none;
+  }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .btn-green { background: var(--green); }
+  .btn-red { background: var(--red); }
+
+  .status {
+    border: 1px solid #1d4ed8;
+    background: #0f172a;
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 13px;
+    color: #cbd5e1;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th,
+  td {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 5px;
+    text-align: center;
+  }
+
+  th {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  td input {
+    width: 100%;
+    background: var(--field);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 4px;
+    text-align: center;
+    font-size: 12.5px;
+  }
+
+  .del-btn {
+    background: #7f1d1d;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .bar-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .bar-visual {
+    display: flex;
+    height: 22px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #1e293b;
+    margin-top: 6px;
+  }
+
+  .seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #0b1220;
+    background: #38bdf8;
+    border-left: 2px solid #0b1220;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  @media (max-width: 540px) {
+    .top-grid {
+      grid-template-columns: 1fr;
+    }
+  }
 </style>
 </head>
-
 <body>
+
 <div class="app">
+  <section class="card">
+    <h1>Alüminyum Profil Kesim Planlayıcı</h1>
 
-<section class="card">
-<h1>Alüminyum Profil Kesim Planlayıcı</h1>
+    <div class="top-grid">
+      <div class="field">
+        <label for="barLenSelect">Profil Boyu (cm)</label>
+        <select id="barLenSelect" class="select">
+          <option value="auto">Otomatik (700 / 650 / 600)</option>
+          <option value="700">700 cm (7000 mm)</option>
+          <option value="650">650 cm (6500 mm)</option>
+          <option value="600">600 cm (6000 mm)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="kerfInput">Testere (mm)</label>
+        <input type="number" id="kerfInput" class="input" value="4" min="0" step="0.5" />
+      </div>
+    </div>
 
-<div class="top-grid">
-<div class="field">
-<label>Profil Boyu (cm)</label>
-<select id="barLenSelect" class="select">
-<option value="auto">Otomatik (700 / 650 / 600)</option>
-<option value="700">700 cm (7000 mm)</option>
-<option value="650">650 cm (6500 mm)</option>
-<option value="600">600 cm (6000 mm)</option>
-</select>
+    <label class="file-btn">
+      Görsel Seç (Çoklu)
+      <input type="file" id="imagesInput" accept="image/*" multiple />
+    </label>
+
+    <div class="btn-row">
+      <button type="button" class="btn btn-green" id="calcBtn">Hesapla</button>
+      <button type="button" class="btn btn-red" id="clearBtn">Verileri Temizle</button>
+    </div>
+
+    <div class="status" id="statusBox">Tablo satırlarını otomatik okumak için galeriden görsel seçin.</div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Profil Kodu</th>
+          <th>Profil Adı</th>
+          <th>Ölçü (mm)</th>
+          <th>Adet</th>
+          <th>Sil</th>
+        </tr>
+      </thead>
+      <tbody id="rowsBody"></tbody>
+    </table>
+  </section>
+
+  <section class="card" id="resultsCard" style="display:none;">
+    <div id="resultsContainer"></div>
+  </section>
 </div>
 
-<div class="field">
-<label>Testere (mm)</label>
-<input type="number" id="kerfInput" class="input"
-value="4" min="0" step="0.5">
-</div>
-</div>
-
-<label class="file-btn">
-Görsel Seç (Çoklu)
-<input type="file" id="imagesInput" accept="image/*" multiple>
-</label>
-
-<div class="btn-row">
-<button class="btn btn-green" id="calcBtn">Hesapla</button>
-<button class="btn btn-red" id="clearBtn">Verileri Temizle</button>
-</div>
-
-<button class="btn btn-blue" id="addBtn">+ Manuel Satır Ekle</button>
-
-<div class="status" id="statusBox">
-Tablo satırlarını otomatik okumak için galeriden görsel seçin.
-</div>
-
-<div class="table-wrap">
-<table>
-<thead>
-<tr>
-<th>#</th><th>Profil Kodu</th><th>Profil Adı</th>
-<th>Ölçü (mm)</th><th>Adet</th><th>Sil</th>
-</tr>
-</thead>
-<tbody id="rowsBody"></tbody>
-</table>
-</div>
-</section>
-
-<section class="card" id="resultsCard" style="display:none">
-<h2>Kesim Planı</h2>
-<div id="resultsContainer"></div>
-</section>
-
-</div>
-
+<script src="https://jsdelivr.net"></script>
 <script>
 (() => {
-"use strict";
-
-const $ = id => document.getElementById(id);
-
-let rows = [];
-
-const KNOWN_PROFILES = [
-{key:"ALT KASA",name:"ALT KASA",code:"T.2362"},
-{key:"UST KASA",name:"ÜST KASA",code:"T.2361"},
-{key:"YAN DIKME KANALI",name:"YAN DİKME KANALI",code:"T.2354"},
-{key:"YAN KASA",name:"YAN KASA",code:"T.2363"},
-{key:"ISICAM ALT BAZA",name:"ISICAM ALT BAZA",code:"T.2355"},
-{key:"ISICAM CEKME BAZA",name:"ISICAM ÇEKME BAZA",code:"T.2356"},
-{key:"ISICAM TEKLI TUTAMAK",name:"ISICAM TEKLİ TUTAMAK",code:"T.2357 / T.2358 / T.2367"}
-];
-
-function setStatus(msg) {
-$("statusBox").textContent = msg;
-}
-
-function loadScript(src) {
-return new Promise((resolve,reject) => {
-const s=document.createElement("script");
-s.src=src;s.async=true;
-s.crossOrigin="anonymous";
-s.onload=resolve;s.onerror=reject;
-document.head.appendChild(s);
-});
-}
-
-async function ensureTesseract() {
-if(window.Tesseract) return window.Tesseract;
-try {
-await loadScript(
-"https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"
-);
-return window.Tesseract || null;
-} catch(e) {
-console.error(e);
-return null;
-}
-}
-
-function preprocessImage(file) {
-return new Promise(resolve => {
-const img=new Image();
-const url=URL.createObjectURL(file);
-
-img.onload=() => {
-const scale=Math.min(2.6,Math.max(1.4,2000/Math.max(img.width,img.height)));
-const canvas=document.createElement("canvas");
-canvas.width=Math.round(img.width*scale);
-canvas.height=Math.round(img.height*scale);
-const ctx=canvas.getContext("2d");
-
-ctx.fillStyle="#fff";
-ctx.fillRect(0,0,canvas.width,canvas.height);
-ctx.drawImage(img,0,0,canvas.width,canvas.height);
-
-const data=ctx.getImageData(0,0,canvas.width,canvas.height);
-for(let i=0;i<data.data.length;i+=4) {
-const g=.299*data.data[i]+.587*data.data[i+1]+.114*data.data[i+2];
-const v=g<180?Math.max(0,g*.6):255;
-data.data[i]=v;
-data.data[i+1]=v;
-data.data[i+2]=v;
-}
-ctx.putImageData(data,0,0);
-URL.revokeObjectURL(url);
-resolve(canvas);
-};
-
-img.onerror=() => {
-URL.revokeObjectURL(url);
-resolve(file);
-};
-img.src=url;
-});
-}
-
-function normalizeText(str) {
-const arabic="٠١٢٣٤٥٦٧٨٩";
-return String(str||"")
-.replace(/[٠-٩]/g,d=>String(arabic.indexOf(d)))
-.replace(/[|¦\[\]{}]/g," ");
-}
-
-function foldTurkishUpper(str) {
-return String(str||"")
-.replace(/[İı]/g,"I")
-.replace(/[Üü]/g,"U")
-.replace(/[Öö]/g,"O")
-.replace(/[Çç]/g,"C")
-.replace(/[Şş]/g,"S")
-.replace(/[Ğğ]/g,"G")
-.toUpperCase();
-}
-
-function parseOcrText(text) {
-const found=[];
-const lines=normalizeText(text).split(/\r?\n/)
-.map(l=>l.trim()).filter(Boolean);
-
-lines.forEach(line=>{
-const upper=foldTurkishUpper(line);
-
-if(/SIPARIS|SISTEM|MUSTERI|TARIHI|ACIKLAMA|TEMP|KOMB|YUKSEKLIK|GENISLIK|TOPLAM/i.test(upper)) return;
-
-const matches=line.match(/\b[A-Z][.\s,_-]?(\d{4})\b/gi)||[];
-const codes=[...new Set(matches.map(c=>"T."+c.replace(/\D/g,"")))];
-const known=KNOWN_PROFILES.find(p=>upper.includes(p.key));
-
-if(!codes.length&&!known) return;
-
-let length="",qty=1;
-const pair=line.match(/\b(\d{2,4})\s+(\d{1,3})\s+\d+[.,]\d{2,3}\b/);
-
-if(pair) {
-length=pair[1];
-qty=parseInt(pair[2],10)||1;
-} else {
-const cleaned=line
-.replace(/\b[A-Z][.\s,_-]?\d{4}\b/gi," ")
-.replace(/\d+[.,]\d+/g," ");
-const nums=cleaned.match(/\b\d{1,4}\b/g)||[];
-if(nums.length>=2) {
-length=nums[0];
-qty=parseInt(nums[1],10)||1;
-} else if(nums.length===1) length=nums[0];
-}
-
-const n=parseInt(length,10);
-if(!Number.isFinite(n)||n<=0||n>7000) return;
-
-found.push({
-code:codes.length?codes.join(" / "):(known?known.code:""),
-name:known?known.name:(codes.join(" / ")||"Profil"),
-lengthMm:String(n),
-qty:String(Math.max(1,Math.min(500,qty)))
-});
-});
-return found;
-}
-
-function renderRows() {
-const body=$("rowsBody");
-body.innerHTML="";
-
-rows.forEach((row,idx)=>{
-const tr=document.createElement("tr");
-
-const num=document.createElement("td");
-num.textContent=idx+1;
-tr.appendChild(num);
-
-["code","name","lengthMm","qty"].forEach(key=>{
-const td=document.createElement("td");
-const input=document.createElement("input");
-input.type=(key==="lengthMm"||key==="qty")?"number":"text";
-input.value=row[key]??"";
-if(key==="lengthMm"||key==="qty") input.min="1";
-
-input.addEventListener("input",()=>{
-rows[idx][key]=input.value;
-});
-td.appendChild(input);
-tr.appendChild(td);
-});
-
-const td=document.createElement("td");
-const btn=document.createElement("button");
-btn.className="del-btn";
-btn.textContent="Sil";
-btn.addEventListener("click",()=>{
-rows.splice(idx,1);
-renderRows();
-});
-td.appendChild(btn);
-tr.appendChild(td);
-body.appendChild(tr);
-});
-}
-
-$("addBtn").addEventListener("click",()=>{
-rows.push({code:"",name:"",lengthMm:"",qty:"1"});
-renderRows();
-});
-
-$("imagesInput").addEventListener("change",async e=>{
-const files=Array.from(e.target.files||[]);
-if(!files.length) return;
-
-setStatus("OCR motoru yükleniyor...");
-const Tess=await ensureTesseract();
-
-if(!Tess) {
-setStatus("OCR yüklenemedi. İnternet bağlantısını kontrol edin.");
-e.target.value="";
-return;
-}
-
-let worker=null;
-try {
-setStatus("OCR hazırlanıyor...");
-worker=await Tess.createWorker("eng");
-await worker.setParameters({tessedit_pageseg_mode:"6"});
-
-const extracted=[];
-for(let i=0;i<files.length;i++) {
-setStatus(`Görsel okunuyor (${i+1}/${files.length})...`);
-const prepared=await preprocessImage(files[i]);
-const result=await worker.recognize(prepared);
-extracted.push(...parseOcrText(result.data.text||""));
-}
-
-if(extracted.length) {
-rows=rows.concat(extracted);
-renderRows();
-setStatus(`${extracted.length} profil satırı okundu. Bilgileri kontrol edin.`);
-} else {
-setStatus("Görselde profil kodu satırı bulunamadı. Görseli kontrol edin.");
-}
-} catch(err) {
-console.error(err);
-setStatus("Görsel okunamadı: "+(err.message||"Tekrar deneyin."));
-} finally {
-if(worker) {
-try {await worker.terminate();} catch(e){}
-}
-e.target.value="";
-}
-});
-
-function packForBarLength(pieces,stockMm,kerfMm) {
-const sorted=pieces.slice().sort((a,b)=>b-a);
-const bars=[];
-
-for(const len of sorted) {
-if(len>stockMm) return null;
-
-let bestIdx=-1,bestRem=Infinity;
-
-for(let i=0;i<bars.length;i++) {
-const needed=bars[i].cuts.length?len+kerfMm:len;
-if(bars[i].remaining>=needed &&
-bars[i].remaining-needed<bestRem) {
-bestIdx=i;
-bestRem=bars[i].remaining-needed;
-}
-}
-
-if(bestIdx===-1) {
-bars.push({cuts:[len],remaining:stockMm-len});
-} else {
-bars[bestIdx].cuts.push(len);
-bars[bestIdx].remaining-=len+kerfMm;
-}
-}
-
-return {
-stockMm,bars,
-totalWaste:bars.reduce((s,b)=>s+b.remaining,0)
-};
-}
-
-$("calcBtn").addEventListener("click",()=>{
-const kerf=Math.max(0,parseFloat($("kerfInput").value)||0);
-const mode=$("barLenSelect").value;
-const groups=new Map();
-let invalid=0;
-
-rows.forEach(r=>{
-const len=Number(r.lengthMm);
-const qty=Number(r.qty);
-
-if(!Number.isFinite(len)||len<=0||
-!Number.isInteger(qty)||qty<=0||qty>500) {
-invalid++;
-return;
-}
-
-const key=`${(r.code||"").trim()}||${(r.name||"").trim()}`;
-if(!groups.has(key)) groups.set(key,[]);
-for(let i=0;i<qty;i++) groups.get(key).push(len);
-});
-
-const container=$("resultsContainer");
-container.innerHTML="";
-
-if(!groups.size) {
-$("resultsCard").style.display="none";
-setStatus("Lütfen geçerli ölçü ve adet bilgileri girin.");
-return;
-}
-
-const candidates=mode==="auto"?[7000,6500,6000]:[Number(mode)*10];
-
-let totalBars=0,totalWaste=0,totalStock=0,totalPieces=0;
-
-groups.forEach((pieces,key)=>{
-const [code,name]=key.split("||");
-
-let best=null;
-
-candidates.forEach(stock=>{
-const plan=packForBarLength(pieces,stock,kerf);
-if(!plan) return;
-
-if(!best ||
-plan.totalWaste<best.totalWaste ||
-(plan.totalWaste===best.totalWaste&&plan.bars.length<best.bars.length)) {
-best=plan;
-}
-});
-
-const title=document.createElement("div");
-title.className="profile-title";
-title.textContent=[code,name].filter(Boolean).join(" - ")||"Profil";
-container.appendChild(title);
-
-if(!best) {
-const err=document.createElement("div");
-err.className="bar-box";
-err.textContent="Seçili boydan uzun parça var.";
-container.appendChild(err);
-return;
-}
-
-totalBars+=best.bars.length;
-totalWaste+=best.totalWaste;
-totalStock+=best.bars.length*best.stockMm;
-totalPieces+=pieces.length;
-
-best.bars.forEach((bar,i)=>{
-const box=document.createElement("div");
-box.className="bar-box";
-
-const heading=document.createElement("strong");
-heading.textContent=`Boy ${i+1} (${best.stockMm/10} cm)`;
-box.appendChild(heading);
-
-const cuts=document.createElement("div");
-cuts.textContent=`Kesimler: [${bar.cuts.join(" + ")}] mm`;
-box.appendChild(cuts);
-
-const waste=document.createElement("div");
-waste.textContent=`Fire: ${bar.remaining.toFixed(1)} mm`;
-box.appendChild(waste);
-
-const visual=document.createElement("div");
-visual.className="bar-visual";
-
-let used=0;
-bar.cuts.forEach(cut=>{
-const seg=document.createElement("div");
-seg.className="seg";
-seg.style.width=(cut/best.stockMm*100)+"%";
-seg.textContent=cut;
-visual.appendChild(seg);
-used+=cut+kerf;
-});
-
-const rest=document.createElement("div");
-rest.className="seg waste";
-rest.style.width=Math.max(0,100-used/best.stockMm*100)+"%";
-visual.appendChild(rest);
-
-box.appendChild(visual);
-container.appendChild(box);
-});
-});
-
-const summary=document.createElement("div");
-summary.className="summary";
-summary.innerHTML="<strong>GENEL SONUÇ</strong>";
-
-[
-`Toplam parça: ${totalPieces}`,
-`Toplam profil: ${totalBars}`,
-`Toplam profil uzunluğu: ${(totalStock/1000).toFixed(2)} metre`,
-`Toplam fire: ${totalWaste.toFixed(1)} mm`,
-`Testere payı: ${kerf} mm`,
-`Geçersiz satır: ${invalid}`
-].forEach(line=>{
-const div=document.createElement("div");
-div.textContent=line;
-summary.appendChild(div);
-});
-
-container.prepend(summary);
-$("resultsCard").style.display="flex";
-setStatus("Kesim planı hesaplandı.");
-});
-
-$("clearBtn").addEventListener("click",()=>{
-rows=[];
-$("resultsContainer").innerHTML="";
-$("resultsCard").style.display="none";
-$("imagesInput").value="";
-renderRows();
-setStatus("Veriler temizlendi.");
-});
-
-renderRows();
+  const $ = (id) => document.getElementById(id);
+
+  const KNOWN_PROFILES = [
+    { key: "ALT KASA", name: "ALT KASA", code: "T.2362" },
+    { key: "UST KASA", name: "ÜST KASA", code: "T.2361" },
+    { key: "YAN DIKME KANALI", name: "YAN DİKME KANALI", code: "T.2354" },
+    { key: "YAN KASA", name: "YAN KASA", code: "T.2363" },
+    { key: "ISICAM ALT BAZA", name: "ISICAM ALT BAZA", code: "T.2355" },
+    { key: "ISICAM CEKME BAZA", name: "ISICAM ÇEKME BAZA", code: "T.2356" },
+    { key: "ISICAM TEKLI TUTAMAK", name: "ISICAM TEKLİ TUTAMAK", code: "T.2357 / T.2358 / T.2367" }
+  ];
+
+  let rows = [];
+
+  function setStatus(msg) {
+    $("statusBox").textContent = msg;
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.crossOrigin = "anonymous";
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureTesseract() {
+    if (window.Tesseract && window.Tesseract.createWorker) return window.Tesseract;
+    const urls = [
+      "https://unpkg.com",
+      "https://jsdelivr.net"
+    ];
+    for (const url of urls) {
+      try {
+        await loadScript(url);
+        if (window.Tesseract && window.Tesseract.createWorker) return window.Tesseract;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function preprocessImage(file) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      const objUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        const scale = Math.min(2.6, Math.max(1.4, 2000 / Math.max(img.width, img.height)));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const v = g < 180 ? Math.max(0, g * 0.6) : 255;
+          d[i] = v;
+          d[i + 1] = v;
+          d[i + 2] = v;
+        }
+        ctx.putImageData(imgData, 0, 0);
+        URL.revokeObjectURL(objUrl);
+        resolve(canvas);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        resolve(file);
+      };
+      img.src = objUrl;
+    });
+  }
+
+  function renderRows() {
+    const body = $("rowsBody");
+    body.innerHTML = "";
+    rows.forEach((row, idx) => {
+      const tr = document.createElement("tr");
+
+      const numTd = document.createElement("td");
+      numTd.textContent = String(idx + 1);
+      tr.appendChild(numTd);
+
+      const fields = [
+        { key: "code", type: "text" },
+        { key: "name", type: "text" },
+        { key: "lengthMm", type: "number" },
+        { key: "qty", type: "number" }
+      ];
+
+      fields.forEach((f) => {
+        const td = document.createElement("td");
+        const inp = document.createElement("input");
+        inp.type = f.type;
+        inp.value = row[f.key];
+        inp.addEventListener("input", () => {
+          rows[idx][f.key] = inp.value;
+        });
+        td.appendChild(inp);
+        tr.appendChild(td);
+      });
+
+      const delTd = document.createElement("td");
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "del-btn";
+      delBtn.textContent = "Sil";
+      delBtn.addEventListener("click", () => {
+        rows.splice(idx, 1);
+        renderRows();
+      });
+      delTd.appendChild(delBtn);
+      tr.appendChild(delTd);
+
+      body.appendChild(tr);
+    });
+  }
+
+  function normalizeText(str) {
+    const arabic = "٠١٢٣٤٥٦٧٨٩";
+    return String(str || "")
+      .replace(/[٠-٩]/g, (d) => String(arabic.indexOf(d)))
+      .replace(/[|¦\[\]{}]/g, " ");
+  }
+
+  function foldTurkishUpper(str) {
+    return String(str || "")
+      .replace(/İ/g, "I")
+      .replace(/ı/g, "I")
+      .replace(/Ü/g, "U")
+      .replace(/ü/g, "U")
+      .replace(/Ö/g, "O")
+      .replace(/ö/g, "O")
+      .replace(/Ç/g, "C")
+      .replace(/ç/g, "C")
+      .replace(/Ş/g, "S")
+      .replace(/ş/g, "S")
+      .replace(/Ğ/g, "G")
+      .replace(/ğ/g, "G")
+      .toUpperCase();
+  }
+
+  function parseOcrText(text) {
+    const found = [];
+    const lines = normalizeText(text)
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    const blocks = [];
+    for (let i = 0; i < lines.length; i++) {
+      const cur = lines[i];
+      if (/^T[.\s,_-]?\d{4}\s*\/$/i.test(cur)) {
+        const parts = [cur];
+        while (i + 1 < lines.length && parts.length < 4) {
+          parts.push(lines[++i]);
+          if (/\d+\s+\d+\s+\d+[.,]\d+/.test(parts[parts.length - 1])) break;
+        }
+        blocks.push(parts.join(" "));
+      } else {
+        blocks.push(cur);
+      }
+    }
+
+    blocks.forEach((line) => {
+      if (/SIPARIS|SISTEM|MUSTERI|TARIHI|ACIKLAMA|TEMP|KOMB|YUKSEKLIK|GENISLIK|TOPLAM/i.test(foldTurkishUpper(line))) {
+        return;
+      }
+
+      const codeMatches = line.match(/\b[A-Z][.\s,_-]?(\d{4})\b/gi) || [];
+      const codes = [...new Set(codeMatches.map((c) => "T." + c.replace(/\D/g, "")))];
+      const upper = foldTurkishUpper(line);
+      const known = KNOWN_PROFILES.find((p) => upper.includes(p.key));
+
+      if (!codes.length && !known) return;
+
+      const pairBeforeWeight = line.match(/\b(\d{1,4})\s+(\d{1,3})\s+\d+[.,]\d{2,3}\b/);
+      let lengthMm = "";
+      let qty = 1;
+
+      if (pairBeforeWeight) {
+        lengthMm = pairBeforeWeight[1];
+        qty = parseInt(pairBeforeWeight[2], 10) || 1;
+      } else {
+        const cleaned = line.replace(/\b[A-Z][.\s,_-]?\d{4}\b/gi, " ").replace(/\d+[.,]\d+/g, " ");
+        const ints = (cleaned.match(/\b\d{1,4}\b/g) || []).map((n) => parseInt(n, 10));
+        const filtered = ints.filter((n, idx) => !(idx === 0 && n <= 30 && ints.length >= 3));
+        if (filtered.length >= 2) {
+          lengthMm = String(filtered[0]);
+          qty = filtered[1] >= 1 && filtered[1] <= 500 ? filtered[1] : 1;
+        } else if (filtered.length === 1) {
+          lengthMm = String(filtered[0]);
+        }
+      }
+
+      const numLen = parseInt(lengthMm, 10);
+      if (!Number.isFinite(numLen) || numLen <= 0 || numLen > 7000) return;
+
+      found.push({
+        code: codes.length ? codes.join(" / ") : (known ? known.code : ""),
+        name: known ? known.name : (codes.join(" / ") || "Profil"),
+        lengthMm: String(numLen),
+        qty: qty
+      });
+    });
+
+    return found;
+  }
+
+  $("imagesInput").addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+
+    setStatus("OCR motoru yükleniyor...");
+    const Tess = await ensureTesseract();
+    if (!Tess) {
+      setStatus("OCR motoru yüklenemedi. İnternet bağlantısını kontrol edin.");
+      e.target.value = "";
+      return;
+    }
+
+    let worker = null;
+    try {
+      worker = await Tess.createWorker("eng");
+      await worker.setParameters({ tessedit_pageseg_mode: "6" });
+      const extracted = [];
+      for (let i = 0; i < files.length; i++) {
+        setStatus(`Görsel okunuyor (${i + 1} / ${files.length})...`);
+        const prepared = await preprocessImage(files[i]);
+        const res = await worker.recognize(prepared);
+        extracted.push(...parseOcrText(res && res.data ? res.data.text : ""));
+      }
+      if (extracted.length) {
+        rows = rows.concat(extracted);
+        renderRows();
+        setStatus(`${extracted.length} profil satırı başarıyla okundu.`);
+      } else {
+        setStatus("Görselde profil kodu satırı (örn. T.2362) bulunamadı.");
+      }
+    } catch (err) {
+      setStatus("Görsel okunamadı: " + (err && err.message ? err.message : "Tekrar deneyin."));
+    } finally {
+      if (worker) {
+        try { await worker.terminate(); } catch (_) {}
+      }
+      e.target.value = "";
+    }
+  });
+
+  function packForBarLength(pieces, stockMm, kerfMm) {
+    const sorted = pieces.slice().sort((a, b) => b - a);
+    const bars = [];
+    for (const len of sorted) {
+      if (len > stockMm) return null;
+      let bestIdx = -1;
+      let bestRem = Infinity;
+      for (let i = 0; i < bars.length; i++) {
+        const needed = bars[i].cuts.length ? len + kerfMm : len;
+        if (bars[i].remaining >= needed && bars[i].remaining - needed < bestRem) {
+          bestIdx = i;
+          bestRem = bars[i].remaining - needed;
+        }
+      }
+      if (bestIdx === -1) {
+        bars.push({ cuts: [len], used: len, remaining: stockMm - len });
+      } else {
+        const needed = len + kerfMm;
+        bars[bestIdx].cuts.push(len);
+        bars[bestIdx].used += needed;
+        bars[bestIdx].remaining -= needed;
+      }
+    }
+    const totalWaste = bars.reduce((sum, b) => sum + b.remaining, 0);
+    return { stockMm, bars, totalWaste };
+  }
+
+  $("calcBtn").addEventListener("click", () => {
+    const kerfMm = Math.max(0, parseFloat($("kerfInput").value) || 0);
+    const mode = $("barLenSelect").value;
+    const groups = new Map();
+
+    rows.forEach((r) => {
+      const len = parseFloat(r.lengthMm);
+      const qty = parseInt(r.qty, 10);
+      if (!Number.isFinite(len) || len <= 0 || !Number.isFinite(qty) || qty <= 0) return;
+      const key = `${(r.code || "").trim()}||${(r.name || "").trim()}`;
+      if (!groups.has(key)) groups.set(key, []);
+      for (let i = 0; i < qty; i++) groups.get(key).push(len);
+    });
+
+    const container = $("resultsContainer");
+    container.innerHTML = "";
+    if (!groups.size) {
+      $("resultsCard").style.display = "none";
+      setStatus("Hesaplamadan önce görsel seçip satırları okuyun.");
+      return;
+    }
+
+    const candidates = mode === "auto" ? [7000, 6500, 6000] : [parseInt(mode, 10) * 10];
+
+    groups.forEach((pieces, key) => {
+      const [code, name] = key.split("||");
+      let best = null;
+      candidates.forEach((stockMm) => {
+        const plan = packForBarLength(pieces, stockMm, kerfMm);
+        if (!plan) return;
+        if (
+          !best ||
+          plan.totalWaste < best.totalWaste ||
+          (plan.totalWaste === best.totalWaste && plan.bars.length < best.bars.length)
+        ) {
+          best = plan;
+        }
+      });
+
+      const title = document.createElement("div");
+      title.style.cssText = "font-weight:800;color:#38bdf8;margin:6px 0;";
+      title.textContent = [code, name].filter(Boolean).join(" - ") || "Profil";
+      container.appendChild(title);
+
+      if (!best) {
+        const err = document.createElement("div");
+        err.className = "bar-box";
+        err.textContent = "Seçili boydan uzun parça var.";
+        container.appendChild(err);
+        return;
+      }
+
+      best.bars.forEach((bar, i) => {
+        const box = document.createElement("div");
+        box.className = "bar-box";
+        box.innerHTML =
+          `Boy ${i + 1} (${best.stockMm / 10} cm): ` +
+          `[${bar.cuts.join(" + ")}] mm | Fire: <strong>${bar.remaining.toFixed(1)} mm</strong>`;
+
+        const visual = document.createElement("div");
+        visual.className = "bar-visual";
+        bar.cuts.forEach((cut) => {
+          const seg = document.createElement("div");
+          seg.className = "seg";
+          seg.style.width = `${(cut / best.stockMm) * 100}%`;
+          seg.textContent = cut;
+          visual.appendChild(seg);
+        });
+        box.appendChild(visual);
+        container.appendChild(box);
+      });
+    });
+
+    $("resultsCard").style.display = "flex";
+    setStatus("Kesim planı hesaplandı.");
+  });
+
+  $("clearBtn").addEventListener("click", () => {
+    rows = [];
+    $("resultsContainer").innerHTML = "";
+    $("resultsCard").style.display = "none";
+    renderRows();
+    setStatus("Veriler temizlendi.");
+  });
+
+  renderRows();
 })();
 </script>
 </body>
