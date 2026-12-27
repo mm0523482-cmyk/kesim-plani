@@ -1,598 +1,520 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Alüminyum Profil Kesim Planlayıcı</title>
-  <script src="https://jsdelivr.net"></script>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --surface: #0b1220;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --primary: #2563eb;
-      --success: #16a34a;
-      --danger: #dc2626;
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>مخطط قطع قطاعات الألمنيوم</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --card: #131d31;
+    --field: #1e293b;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --slate: #475569;
+    --green: #16a34a;
+    --red: #dc2626;
+    --accent: #38bdf8;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .app {
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  h1 {
+    margin: 0;
+    text-align: center;
+    font-size: 19px;
+    color: var(--accent);
+  }
+
+  .top-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 5px;
+    font-weight: 700;
+  }
+
+  .input,
+  .select {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 11px;
+    font-size: 14px;
+    background: var(--field);
+    color: var(--text);
+  }
+
+  .btn,
+  .file-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .file-btn {
+    background: var(--slate);
+  }
+
+  .file-btn input {
+    display: none;
+  }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .btn-green { background: var(--green); }
+  .btn-red { background: var(--red); }
+
+  .status {
+    border: 1px solid #1d4ed8;
+    background: #0f172a;
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 13px;
+    color: #cbd5e1;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th,
+  td {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 6px;
+    text-align: center;
+  }
+
+  th {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  td input {
+    width: 100%;
+    background: var(--field);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px;
+    text-align: center;
+    font-size: 13px;
+  }
+
+  .del-btn {
+    background: #7f1d1d;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .add-bar {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .add-btn {
+    background: #1e3a8a;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .bar-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .bar-visual {
+    display: flex;
+    height: 22px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #1e293b;
+    margin-top: 6px;
+  }
+
+  .seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #0b1220;
+    background: #38bdf8;
+    border-left: 2px solid #0b1220;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  @media (max-width: 540px) {
+    .top-grid {
+      grid-template-columns: 1fr;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 12px;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-    .wrap { max-width: 1100px; margin: 0 auto; }
-    h1 {
-      margin: 0 0 12px;
-      text-align: center;
-      font-size: 1.25rem;
-      color: #60a5fa;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
-    }
-    .top-bar {
-      display: grid;
-      grid-template-columns: 1.3fr 0.7fr;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    label {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    select, input {
-      width: 100%;
-      padding: 9px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 0.9rem;
-    }
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .btn, .file-btn {
-      display: block;
-      width: 100%;
-      text-align: center;
-      border: none;
-      border-radius: 8px;
-      padding: 11px 10px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #fff;
-      cursor: pointer;
-      margin: 0;
-    }
-    .blue { background: var(--primary); }
-    .slate { background: #475569; }
-    .green { background: var(--success); }
-    .red { background: var(--danger); }
-    .status {
-      display: none;
-      margin-top: 10px;
-      padding: 9px 10px;
-      border-radius: 8px;
-      background: #172554;
-      border: 1px solid #3b82f6;
-      color: #dbeafe;
-      font-size: 0.85rem;
-      line-height: 1.45;
-    }
-    .gallery {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-top: 10px;
-    }
-    .gallery img {
-      width: 62px;
-      height: 62px;
-      object-fit: cover;
-      border-radius: 6px;
-      border: 2px solid var(--border);
-      flex-shrink: 0;
-    }
-    .scroll-box {
-      width: 100%;
-      overflow-x: auto;
-      overflow-y: auto;
-      max-height: 320px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--surface);
-    }
-    table {
-      width: 100%;
-      min-width: 560px;
-      border-collapse: collapse;
-    }
-    th, td {
-      padding: 7px 6px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      white-space: nowrap;
-      font-size: 0.85rem;
-    }
-    th { color: var(--muted); font-size: 0.78rem; }
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 6px;
-      color: #fff;
-      font-weight: 700;
-      font-size: 0.8rem;
-    }
-    .summary {
-      font-size: 0.88rem;
-      color: #93c5fd;
-      margin-bottom: 10px;
-      line-height: 1.5;
-    }
-    .bar-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      margin-bottom: 10px;
-    }
-    .bar-track {
-      display: flex;
-      height: 32px;
-      border-radius: 6px;
-      overflow: hidden;
-      margin-top: 8px;
-      border: 1px solid var(--border);
-    }
-    .seg {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 0.72rem;
-      font-weight: 700;
-      border-right: 1px solid rgba(255,255,255,0.25);
-      overflow: hidden;
-      white-space: nowrap;
-      padding: 0 3px;
-    }
-  </style>
+  }
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>Alüminyum Profil Kesim Planlayıcı</h1>
 
-    <div class="card">
-      <div class="top-bar">
-        <div>
-          <label for="stockLength">Profil Boyu (cm)</label>
-          <select id="stockLength">
-            <option value="auto">Otomatik (700 / 650 / 600)</option>
-            <option value="7000">700 cm</option>
-            <option value="6500">650 cm</option>
-            <option value="6000">600 cm</option>
-          </select>
-        </div>
-        <div>
-          <label for="bladeThickness">Testere (mm)</label>
-          <input type="number" id="bladeThickness" value="4" min="0" />
-        </div>
+<div class="app">
+  <section class="card">
+    <h1>مخطط قطع قطاعات الألمنيوم</h1>
+
+    <div class="top-grid">
+      <div class="field">
+        <label for="kerfInput">شفرة المنشار (مم)</label>
+        <input type="number" id="kerfInput" class="input" value="4" min="0" step="0.5" />
       </div>
-
-      <div class="btn-row">
-        <label class="file-btn blue" for="cameraInput">Kamerayla Çek</label>
-        <label class="file-btn slate" for="imageFiles">Görsel Seç (Çoklu)</label>
-      </div>
-      <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
-      <input type="file" id="imageFiles" accept="image/*" multiple hidden />
-
-      <div class="btn-row" style="margin-top:8px;">
-        <button type="button" class="btn green" id="calcBtn">Hesapla</button>
-        <button type="button" class="btn red" id="clearBtn">Verileri Temizle</button>
-      </div>
-
-      <div class="status" id="status"></div>
-      <div class="gallery" id="gallery"></div>
-    </div>
-
-    <div class="card">
-      <div class="scroll-box">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Profil Kodu</th>
-              <th>Profil Adı</th>
-              <th>Ölçü (mm)</th>
-              <th>Adet</th>
-              <th>Sil</th>
-            </tr>
-          </thead>
-          <tbody id="cutsBody"></tbody>
-        </table>
+      <div class="field">
+        <label for="barLenSelect">طول المقطع الجانبي (سم)</label>
+        <select id="barLenSelect" class="select">
+          <option value="auto">أوتوماتيكي (600 / 650 / 700)</option>
+          <option value="600">600 سم (6000 مم)</option>
+          <option value="650">650 سم (6500 مم)</option>
+          <option value="700">700 سم (7000 مم)</option>
+        </select>
       </div>
     </div>
 
-    <div class="card">
-      <div class="summary" id="summary"></div>
-      <div id="results"></div>
+    <label class="file-btn">
+      اختر صورة (متعددة)
+      <input type="file" id="imagesInput" accept="image/*" multiple />
+    </label>
+
+    <div class="btn-row">
+      <button type="button" class="btn btn-red" id="clearBtn">مسح البيانات</button>
+      <button type="button" class="btn btn-green" id="calcBtn">احسب</button>
     </div>
-  </div>
 
-  <script>
-    const sheetColors = [
-      '#2563eb', '#16a34a', '#ea580c', '#7c3aed', '#0d9488',
-      '#db2777', '#ca8a04', '#0284c7', '#4f46e5', '#059669'
-    ];
-    const tripleCode = 'T.2357 / T.2358 / T.2367';
-    const tripleName = 'TEK TARAFLI TUTAMAK / ÇİFT TARAFLI TUTAMAK / SÜRME İSPANYOLET PROFİLİ';
-    const profileNames = {
-      'T.2351': '3 KANALLI ÜST KASA',
-      'T.2352': '3 KANALLI ALT KASA',
-      'T.2353': '3 KANALLI YAN KASA',
-      'T.2354': 'YAN KASA İÇ PROFİLİ',
-      'T.2355': 'CAM BAZASI',
-      'T.2356': 'ÇEKME BAZA PROFİLİ',
-      'T.2357': 'TEK TARAFLI TUTAMAK',
-      'T.2358': 'ÇİFT TARAFLI TUTAMAK',
-      'T.2359': 'ORTA BİRLEŞİM PROFİLİ',
-      'T.2360': 'KÖŞE DÖNÜŞ PROFİLİ',
-      'T.2361': '4 KANALLI ÜST KASA',
-      'T.2362': '4 KANALLI ALT KASA',
-      'T.2363': '4 KANALLI YAN KASA',
-      'T.2365': '3 KANALLI EŞİKSİZ ALT KASA',
-      'T.2366': '4 KANALLI EŞİKSİZ ALT KASA',
-      'T.2367': 'SÜRME İSPANYOLET PROFİLİ',
-      [tripleCode]: tripleName
-    };
+    <div class="status" id="statusBox">اختر صورة أو أكثر من المعرض لاستخراج القياسات تلقائياً، أو أضف الصفوف يدوياً.</div>
 
-    let sheetCounter = 0;
-    const sheetMeta = new Map();
-    let items = [];
+    <table>
+      <thead>
+        <tr>
+          <th>رمز الملف الشخصي</th>
+          <th>اسم الملف الشخصي</th>
+          <th>الأبعاد (مم)</th>
+          <th>قطعة</th>
+          <th>يمسح</th>
+        </tr>
+      </thead>
+      <tbody id="rowsBody"></tbody>
+    </table>
 
-    const sheetColor = id => sheetColors[(id - 1) % sheetColors.length];
+    <div class="add-bar">
+      <button type="button" class="add-btn" id="addRowBtn">+ إضافة صف يدوي</button>
+    </div>
+  </section>
 
-    function normalizeCode(raw) {
-      const found = String(raw || '').toUpperCase().match(/[T7]\s*[.,]?\s*23\d{2}/g);
-      if (!found || !found.length) return '';
-      const clean = [...new Set(found.map(x => 'T.' + x.replace(/\D/g, '')))];
-      if (clean.some(c => c === 'T.2357' || c === 'T.2358' || c === 'T.2367')) {
-        return tripleCode;
-      }
-      return clean.find(c => profileNames[c]) || clean[0];
-    }
+  <section class="card" id="resultsCard" style="display:none;">
+    <div id="resultsContainer"></div>
+  </section>
+</div>
 
-    function mergeSheetRows(rows) {
-      const map = new Map();
-      rows.forEach(r => {
-        const code = normalizeCode(r.code);
-        const length = parseInt(r.length, 10);
-        const qty = parseInt(r.qty, 10);
-        if (!code || !(length > 0) || !(qty > 0)) return;
-        const key = `${code}|${length}`;
-        if (!map.has(key)) {
-          map.set(key, {
-            code,
-            name: profileNames[code] || 'PROFİL',
-            length,
-            qty: 0
-          });
-        }
-        map.get(key).qty += qty;
-      });
-      return Array.from(map.values());
-    }
+<script src="https://jsdelivr.net"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
 
-    function parseOcrText(text) {
-      const parsed = [];
-      const lines = String(text || '').split(/\r?\n/);
-      lines.forEach(line => {
-        const clean = line.replace(/[|[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
-        const codeMatches = clean.match(/[T7]\s*[.,]?\s*23\d{2}/gi);
-        if (!codeMatches) return;
-        const code = normalizeCode(codeMatches.join(' '));
-        if (!code) return;
-        const last = codeMatches[codeMatches.length - 1];
-        const tail = clean.slice(clean.lastIndexOf(last) + last.length);
-        const nums = (tail.match(/\d+/g) || []).map(n => parseInt(n, 10));
-        if (nums.length >= 2) {
-          const length = nums[0];
-          const qty = nums[1];
-          if (length >= 10 && length <= 7000 && qty >= 1 && qty <= 999) {
-            parsed.push({ code, length, qty });
-          }
-        }
-      });
-      return mergeSheetRows(parsed);
-    }
+  let rows = [
+    { code: "", name: "", lengthMm: "", qty: 1 }
+  ];
 
-    function extractMeta(text) {
-      const dim = String(text || '').match(/(\d{3,4})\s*[xX×*]\s*(\d{3,4})/);
-      const adet = String(text || '').match(/ADET\D{0,8}(\d{1,4})/i);
-      const count = adet ? adet[1] : '1';
-      return dim ? `${dim[1]} × ${dim[2]} | Adet: ${count}` : `Adet: ${count}`;
-    }
+  function setStatus(msg) {
+    $("statusBox").textContent = msg;
+  }
 
-    function loadAndCropWhiteSheet(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = reject;
-        reader.onload = e => {
-          const img = new Image();
-          img.onerror = reject;
-          img.onload = () => {
-            const tmp = document.createElement('canvas');
-            tmp.width = img.width;
-            tmp.height = img.height;
-            const tctx = tmp.getContext('2d');
-            tctx.drawImage(img, 0, 0);
-            const data = tctx.getImageData(0, 0, tmp.width, tmp.height).data;
+  function renderRows() {
+    const body = $("rowsBody");
+    body.innerHTML = "";
+    rows.forEach((row, idx) => {
+      const tr = document.createElement("tr");
 
-            let minX = tmp.width, minY = tmp.height, maxX = 0, maxY = 0;
-            const step = 4;
-            for (let y = 0; y < tmp.height; y += step) {
-              for (let x = 0; x < tmp.width; x += step) {
-                const i = (y * tmp.width + x) * 4;
-                const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-                if (lum > 180) {
-                  if (x < minX) minX = x;
-                  if (x > maxX) maxX = x;
-                  if (y < minY) minY = y;
-                  if (y > maxY) maxY = y;
-                }
-              }
-            }
-            if (maxX <= minX || maxY <= minY) {
-              minX = 0; minY = 0; maxX = tmp.width; maxY = tmp.height;
-            }
-            const sw = maxX - minX;
-            const sh = maxY - minY;
-            const scale = sw < 1400 ? 2 : 1;
-            const out = document.createElement('canvas');
-            out.width = Math.round(sw * scale);
-            out.height = Math.round(sh * scale);
-            const octx = out.getContext('2d');
-            octx.drawImage(img, minX, minY, sw, sh, 0, 0, out.width, out.height);
+      const fields = [
+        { key: "code", type: "text", placeholder: "الرمز" },
+        { key: "name", type: "text", placeholder: "الاسم" },
+        { key: "lengthMm", type: "number", placeholder: "مم" },
+        { key: "qty", type: "number", placeholder: "1" }
+      ];
 
-            const id = octx.getImageData(0, 0, out.width, out.height);
-            const d = id.data;
-            for (let i = 0; i < d.length; i += 4) {
-              const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-              const v = g > 168 ? 255 : (g < 118 ? 0 : g);
-              d[i] = v; d[i + 1] = v; d[i + 2] = v;
-            }
-            octx.putImageData(id, 0, 0);
-            resolve({ canvas: out, dataUrl: e.target.result });
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function renderTable() {
-      const tbody = document.getElementById('cutsBody');
-      tbody.innerHTML = '';
-      items.forEach((it, idx) => {
-        const tr = document.createElement('tr');
-        tr.innerHTML =
-          `<td><span class="badge" style="background:${sheetColor(it.sheetId)}">#${it.sheetId}</span></td>` +
-          `<td>${it.code}</td>` +
-          `<td>${it.name}</td>` +
-          `<td><input type="number" value="${it.length}" data-i="${idx}" data-f="length" style="width:82px;padding:5px;" /></td>` +
-          `<td><input type="number" value="${it.qty}" data-i="${idx}" data-f="qty" style="width:68px;padding:5px;" /></td>` +
-          `<td><button type="button" class="btn red" data-del="${idx}" style="padding:5px 9px;">X</button></td>`;
-        tbody.appendChild(tr);
-      });
-      tbody.querySelectorAll('input').forEach(inp => {
-        inp.addEventListener('change', () => {
-          const i = parseInt(inp.dataset.i, 10);
-          const f = inp.dataset.f;
-          const v = parseInt(inp.value, 10);
-          if (v > 0) items[i][f] = v;
+      fields.forEach((f) => {
+        const td = document.createElement("td");
+        const inp = document.createElement("input");
+        inp.type = f.type;
+        inp.placeholder = f.placeholder;
+        inp.value = row[f.key];
+        inp.addEventListener("input", () => {
+          rows[idx][f.key] = inp.value;
         });
-      });
-      tbody.querySelectorAll('[data-del]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          items.splice(parseInt(btn.dataset.del, 10), 1);
-          renderTable();
-          calculate();
-        });
-      });
-    }
-
-    function pack(pieces, stockLen, blade) {
-      const sorted = [...pieces].sort((a, b) => b.length - a.length);
-      const bars = [];
-      sorted.forEach(p => {
-        if (p.length > stockLen) return;
-        let ok = false;
-        for (let i = 0; i < bars.length; i++) {
-          const used = bars[i].reduce((s, x) => s + x.length + blade, 0);
-          if (used + p.length <= stockLen) {
-            bars[i].push(p);
-            ok = true;
-            break;
-          }
-        }
-        if (!ok) bars.push([p]);
-      });
-      const waste = bars.reduce((tot, b) => {
-        const sum = b.reduce((s, x) => s + x.length, 0);
-        const loss = Math.max(0, b.length - 1) * blade;
-        return tot + Math.max(0, stockLen - sum - loss);
-      }, 0);
-      return { bars, waste };
-    }
-
-    function chooseStock(pieces, mode, blade) {
-      const maxLen = Math.max(...pieces.map(p => p.length));
-      if (mode !== 'auto') {
-        const fixed = parseInt(mode, 10);
-        return { stockLen: fixed, ...pack(pieces, fixed, blade) };
-      }
-      const list = [6000, 6500, 7000].filter(x => x >= maxLen);
-      if (!list.length) return { stockLen: 7000, bars: [], waste: 0 };
-      let best = null;
-      list.forEach(len => {
-        const res = pack(pieces, len, blade);
-        if (!best || res.waste < best.waste || (res.waste === best.waste && res.bars.length < best.bars.length)) {
-          best = { stockLen: len, ...res };
-        }
-      });
-      return best;
-    }
-
-    function calculate() {
-      const mode = document.getElementById('stockLength').value;
-      const blade = Math.max(0, parseInt(document.getElementById('bladeThickness').value, 10) || 0);
-      const summary = document.getElementById('summary');
-      const results = document.getElementById('results');
-      results.innerHTML = '';
-
-      if (!items.length) {
-        summary.textContent = '';
-        return;
-      }
-
-      const groups = new Map();
-      const usedSheets = new Set();
-      items.forEach(it => {
-        usedSheets.add(it.sheetId);
-        if (!groups.has(it.code)) groups.set(it.code, []);
-        for (let q = 0; q < it.qty; q++) groups.get(it.code).push(it);
+        td.appendChild(inp);
+        tr.appendChild(td);
       });
 
-      const legend = Array.from(usedSheets).sort((a, b) => a - b)
-        .map(id => `<span class="badge" style="background:${sheetColor(id)};margin:2px 4px 0 0;">#${id}: ${sheetMeta.get(id) || ''}</span>`)
-        .join('');
-
-      let totalBars = 0;
-      let barNo = 0;
-      groups.forEach((pieces, code) => {
-        const best = chooseStock(pieces, mode, blade);
-        totalBars += best.bars.length;
-        best.bars.forEach(bar => {
-          barNo += 1;
-          const cutsSum = bar.reduce((s, p) => s + p.length, 0);
-          const loss = Math.max(0, bar.length - 1) * blade;
-          const rem = Math.max(0, best.stockLen - cutsSum - loss);
-
-          const grouped = new Map();
-          bar.forEach(p => {
-            const k = `${p.sheetId}|${p.length}`;
-            grouped.set(k, (grouped.get(k) || 0) + 1);
-          });
-          const formula = Array.from(grouped.entries()).map(([k, cnt]) => {
-            const [sid, len] = k.split('|');
-            return `<span class="badge" style="background:${sheetColor(Number(sid))};margin:2px;">(#${sid}: mm ${len}(${cnt}))</span>`;
-          }).join(' + ');
-
-          const card = document.createElement('div');
-          card.className = 'bar-card';
-          card.innerHTML =
-            `<strong>Boy #${barNo} [${code} - ${bar[0].name}] — ${best.stockLen / 10} cm</strong>` +
-            `<div style="margin:6px 0;">${formula}</div>` +
-            `<div style="color:#ef4444;font-weight:700;">Kalan: mm ${rem}</div>`;
-
-          const track = document.createElement('div');
-          track.className = 'bar-track';
-          bar.forEach(p => {
-            const seg = document.createElement('div');
-            seg.className = 'seg';
-            seg.style.width = `${(p.length / best.stockLen) * 100}%`;
-            seg.style.background = sheetColor(p.sheetId);
-            seg.textContent = `#${p.sheetId}:${p.length}`;
-            track.appendChild(seg);
-          });
-          if (rem > 0) {
-            const rSeg = document.createElement('div');
-            rSeg.className = 'seg';
-            rSeg.style.width = `${(rem / best.stockLen) * 100}%`;
-            rSeg.style.background = '#dc2626';
-            rSeg.textContent = `${rem}`;
-            track.appendChild(rSeg);
-          }
-          card.appendChild(track);
-          results.appendChild(card);
-        });
+      const delTd = document.createElement("td");
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "del-btn";
+      delBtn.textContent = "مسح";
+      delBtn.addEventListener("click", () => {
+        rows.splice(idx, 1);
+        if (!rows.length) rows.push({ code: "", name: "", lengthMm: "", qty: 1 });
+        renderRows();
       });
+      delTd.appendChild(delBtn);
+      tr.appendChild(delTd);
 
-      summary.innerHTML = `Toplam Boy: ${totalBars} adet<div style="margin-top:4px;">${legend}</div>`;
-    }
-
-    async function processFiles(fileList) {
-      const files = Array.from(fileList || []);
-      if (!files.length) return;
-      const status = document.getElementById('status');
-      const gallery = document.getElementById('gallery');
-      status.style.display = 'block';
-
-      if (typeof window.Tesseract === 'undefined') {
-        status.textContent = 'OCR yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.';
-        return;
-      }
-
-      let added = 0;
-      for (let i = 0; i < files.length; i++) {
-        status.textContent = `Okunuyor: ${i + 1} / ${files.length}...`;
-        const { canvas, dataUrl } = await loadAndCropWhiteSheet(files[i]);
-        const thumb = document.createElement('img');
-        thumb.src = dataUrl;
-        gallery.appendChild(thumb);
-
-        const res = await window.Tesseract.recognize(canvas, 'tur+eng');
-        const text = res?.data?.text || '';
-        const rows = parseOcrText(text);
-        if (rows.length) {
-          sheetCounter += 1;
-          sheetMeta.set(sheetCounter, extractMeta(text));
-          rows.forEach(r => {
-            items.push({ sheetId: sheetCounter, ...r });
-            added += 1;
-          });
-        }
-      }
-
-      renderTable();
-      if (added) {
-        status.textContent = `${files.length} görselden ${added} satır eklendi.`;
-        calculate();
-      } else {
-        status.textContent = 'Görselde okunabilir T.23xx satırı bulunamadı. Tabloyu daha yakın ve net çekin.';
-      }
-    }
-
-    document.getElementById('cameraInput').addEventListener('change', e => processFiles(e.target.files));
-    document.getElementById('imageFiles').addEventListener('change', e => processFiles(e.target.files));
-    document.getElementById('calcBtn').addEventListener('click', calculate);
-    document.getElementById('stockLength').addEventListener('change', calculate);
-    document.getElementById('clearBtn').addEventListener('click', () => {
-      sheetCounter = 0;
-      sheetMeta.clear();
-      items = [];
-      document.getElementById('cameraInput').value = '';
-      document.getElementById('imageFiles').value = '';
-      document.getElementById('gallery').innerHTML = '';
-      document.getElementById('status').style.display = 'none';
-      document.getElementById('cutsBody').innerHTML = '';
-      document.getElementById('summary').textContent = '';
-      document.getElementById('results').innerHTML = '';
+      body.appendChild(tr);
     });
-  </script>
+  }
+
+  function parseOcrText(text) {
+    const found = [];
+    const lines = String(text || "").split(/\r?\n/);
+    lines.forEach((raw) => {
+      const line = raw.trim();
+      if (!line) return;
+      const m = line.match(/(\d{3,4}(?:[.,]\d+)?)\s*(?:mm|مم)?\s*[xX×*]\s*(\d{1,3})/);
+      if (m) {
+        found.push({
+          code: "",
+          name: line.replace(m[0], "").trim(),
+          lengthMm: String(Math.round(parseFloat(m[1].replace(",", ".")))),
+          qty: parseInt(m[2], 10) || 1
+        });
+        return;
+      }
+      const nums = line.match(/\b([3-9]\d{2}|[1-6]\d{3})\b/g);
+      if (nums && nums.length) {
+        found.push({
+          code: "",
+          name: line.replace(nums[0], "").trim(),
+          lengthMm: nums[0],
+          qty: 1
+        });
+      }
+    });
+    return found;
+  }
+
+  $("imagesInput").addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    if (!window.Tesseract || !window.Tesseract.createWorker) {
+      setStatus("تعذّر تحميل محرك OCR؛ تأكد من الاتصال بالإنترنت أو أدخل القياسات في الجدول يدوياً.");
+      e.target.value = "";
+      return;
+    }
+
+    setStatus(`جاري قراءة ${files.length} صورة...`);
+    let worker = null;
+    try {
+      worker = await window.Tesseract.createWorker("eng");
+      const extracted = [];
+      for (let i = 0; i < files.length; i++) {
+        setStatus(`جاري تحليل الصورة ${i + 1} من ${files.length}...`);
+        const res = await worker.recognize(files[i]);
+        extracted.push(...parseOcrText(res && res.data ? res.data.text : ""));
+      }
+      if (extracted.length) {
+        const hasEmptyOnly = rows.length === 1 && !rows[0].lengthMm && !rows[0].name;
+        rows = hasEmptyOnly ? extracted : rows.concat(extracted);
+        renderRows();
+        setStatus(`تم استخراج ${extracted.length} قياس من الصور بنجاح.`);
+      } else {
+        setStatus("لم يُعثر على أرقام قياس واضحة في الصور؛ يمكنك تعديل أو إضافة الصفوف يدوياً.");
+      }
+    } catch (_) {
+      setStatus("حدث خطأ أثناء قراءة الصور؛ يمكنك إدخال القياسات مباشرة في الجدول.");
+    } finally {
+      if (worker) {
+        try { await worker.terminate(); } catch (_) {}
+      }
+      e.target.value = "";
+    }
+  });
+
+  function packForBarLength(pieces, stockMm, kerfMm) {
+    const sorted = pieces.slice().sort((a, b) => b - a);
+    const bars = [];
+    for (const len of sorted) {
+      if (len > stockMm) return null;
+      let bestIdx = -1;
+      let bestRem = Infinity;
+      for (let i = 0; i < bars.length; i++) {
+        const needed = bars[i].cuts.length ? len + kerfMm : len;
+        if (bars[i].remaining >= needed && bars[i].remaining - needed < bestRem) {
+          bestIdx = i;
+          bestRem = bars[i].remaining - needed;
+        }
+      }
+      if (bestIdx === -1) {
+        bars.push({ cuts: [len], used: len, remaining: stockMm - len });
+      } else {
+        const needed = len + kerfMm;
+        bars[bestIdx].cuts.push(len);
+        bars[bestIdx].used += needed;
+        bars[bestIdx].remaining -= needed;
+      }
+    }
+    const totalWaste = bars.reduce((sum, b) => sum + b.remaining, 0);
+    return { stockMm, bars, totalWaste };
+  }
+
+  $("calcBtn").addEventListener("click", () => {
+    const kerfMm = Math.max(0, parseFloat($("kerfInput").value) || 0);
+    const mode = $("barLenSelect").value;
+    const groups = new Map();
+
+    rows.forEach((r) => {
+      const len = parseFloat(r.lengthMm);
+      const qty = parseInt(r.qty, 10);
+      if (!Number.isFinite(len) || len <= 0 || !Number.isFinite(qty) || qty <= 0) return;
+      const key = `${(r.code || "").trim()}||${(r.name || "").trim()}`;
+      if (!groups.has(key)) groups.set(key, []);
+      for (let i = 0; i < qty; i++) groups.get(key).push(len);
+    });
+
+    const container = $("resultsContainer");
+    container.innerHTML = "";
+    if (!groups.size) {
+      $("resultsCard").style.display = "none";
+      setStatus("أدخل طولاً (مم) وعدد قطع أكبر من صفر قبل الحساب.");
+      return;
+    }
+
+    const candidates = mode === "auto" ? [6000, 6500, 7000] : [parseInt(mode, 10) * 10];
+
+    groups.forEach((pieces, key) => {
+      const [code, name] = key.split("||");
+      let best = null;
+      candidates.forEach((stockMm) => {
+        const plan = packForBarLength(pieces, stockMm, kerfMm);
+        if (!plan) return;
+        if (
+          !best ||
+          plan.totalWaste < best.totalWaste ||
+          (plan.totalWaste === best.totalWaste && plan.bars.length < best.bars.length)
+        ) {
+          best = plan;
+        }
+      });
+
+      const title = document.createElement("div");
+      title.style.cssText = "font-weight:800;color:#38bdf8;margin:6px 0;";
+      title.textContent = [code, name].filter(Boolean).join(" - ") || "قطاع ألمنيوم";
+      container.appendChild(title);
+
+      if (!best) {
+        const err = document.createElement("div");
+        err.className = "bar-box";
+        err.textContent = "يوجد قياس أطول من طول القضيب المحدد.";
+        container.appendChild(err);
+        return;
+      }
+
+      best.bars.forEach((bar, i) => {
+        const box = document.createElement("div");
+        box.className = "bar-box";
+        box.innerHTML =
+          `قضيب ${i + 1} (${best.stockMm / 10} سم): ` +
+          `القطع [${bar.cuts.join(" + ")}] مم | الفضلة: <strong>${bar.remaining.toFixed(1)} مم</strong>`;
+
+        const visual = document.createElement("div");
+        visual.className = "bar-visual";
+        bar.cuts.forEach((cut) => {
+          const seg = document.createElement("div");
+          seg.className = "seg";
+          seg.style.width = `${(cut / best.stockMm) * 100}%`;
+          seg.textContent = cut;
+          visual.appendChild(seg);
+        });
+        box.appendChild(visual);
+        container.appendChild(box);
+      });
+    });
+
+    $("resultsCard").style.display = "flex";
+    setStatus("تم حساب مخطط القطع بنجاح.");
+  });
+
+  $("addRowBtn").addEventListener("click", () => {
+    rows.push({ code: "", name: "", lengthMm: "", qty: 1 });
+    renderRows();
+  });
+
+  $("clearBtn").addEventListener("click", () => {
+    rows = [{ code: "", name: "", lengthMm: "", qty: 1 }];
+    $("resultsContainer").innerHTML = "";
+    $("resultsCard").style.display = "none";
+    renderRows();
+    setStatus("تم مسح البيانات.");
+  });
+
+  renderRows();
+})();
+</script>
 </body>
 </html>
