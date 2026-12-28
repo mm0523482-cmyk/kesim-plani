@@ -289,12 +289,11 @@
     const sheetColor = id => sheetColors[(id - 1) % sheetColors.length];
 
     function normalizePaintColor(raw) {
-      const cleaned = String(raw || '')
+      return String(raw || '')
         .toUpperCase()
         .replace(/[^A-Z0-9ÇĞİÖŞÜ\s\/.-]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
-      return cleaned || 'BELİRSİZ';
     }
 
     function ensureTesseractLoaded() {
@@ -327,13 +326,15 @@
       const cleaned = String(raw || '')
         .toUpperCase()
         .replace(/[|[\]()]/g, ' ')
-        .replace(/\b7\s*[.,]\s*(\d{3,5})\b/g, 'T.$1');
+        .replace(/\b[7I1]\s*[.,]\s*(\d{3,5})\b/g, 'T.$1')
+        .replace(/\bT\s+(\d{3,5})\b/g, 'T.$1');
       const matches = cleaned.match(/\b[A-Z]{1,2}\s*[.,-]?\s*\d{3,5}\b/g) || [];
       const unique = [];
       matches.forEach(m => {
         const parts = m.match(/^([A-Z]{1,2})\s*[.,-]?\s*(\d{3,5})$/);
         if (!parts) return;
         const formatted = `${parts[1]}.${parts[2]}`;
+        if (formatted === 'RAL' || /^R\.\d{4}$/.test(formatted)) return;
         if (!unique.includes(formatted)) unique.push(formatted);
       });
       return unique;
@@ -387,52 +388,82 @@
 
     function parseOcrText(text) {
       const parsed = [];
-      const lines = String(text || '').split(/\r?\n/);
-      lines.forEach(line => {
-        const clean = line.replace(/[|[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
-        const rawMatches = clean.match(/\b[A-Z7]{1,2}\s*[.,-]?\s*\d{3,5}\b/gi);
-        if (!rawMatches || !rawMatches.length) return;
+      const rawLines = String(text || '')
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      for (let idx = 0; idx < rawLines.length; idx++) {
+        let line = rawLines[idx];
+        if (
+          idx + 1 < rawLines.length &&
+          /[T7]\s*[.,]?\s*2357/i.test(line) &&
+          /[T7]\s*[.,]?\s*2358|2367/i.test(rawLines[idx + 1])
+        ) {
+          line = `${line} ${rawLines[idx + 1]}`;
+          idx += 1;
+        }
+
+        const clean = line
+          .replace(/[|[\](){}~_—–]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        const rawMatches = clean.match(/\b[A-Z7]\s*[.,-]?\s*\d{3,5}\b/gi);
+        if (!rawMatches || !rawMatches.length) continue;
 
         const code = normalizeCode(rawMatches.join(' '));
-        if (!code) return;
+        if (!code || !/^[A-Z]{1,2}\.\d{3,5}/.test(code)) continue;
 
         const lastToken = rawMatches[rawMatches.length - 1];
         const tail = clean.slice(clean.lastIndexOf(lastToken) + lastToken.length).trim();
-        const numMatch = tail.match(/(\d{2,4})\D+(\d{1,4})\b/);
-        if (!numMatch) return;
 
-        const namePart = tail.slice(0, tail.indexOf(numMatch[1]));
-        const length = parseInt(numMatch[1], 10);
-        const qty = parseInt(numMatch[2], 10);
-        if (length >= 10 && length <= 7000 && qty >= 1 && qty <= 999) {
-          parsed.push({
-            code,
-            name: resolveProfileName(code, namePart),
-            length,
-            qty
-          });
+        // İsimden sonra gelen tam sayı çiftini al (Kesim Ölçüsü + Kesim Adet); ondalık değerleri atla
+        const intTokens = [];
+        const tokenRegex = /\b\d+(?:[.,]\d+)?\b/g;
+        let m;
+        while ((m = tokenRegex.exec(tail)) !== null) {
+          if (m[0].includes('.') || m[0].includes(',')) continue;
+          intTokens.push({ val: parseInt(m[0], 10), pos: m.index });
         }
-      });
+        if (intTokens.length < 2) continue;
+
+        const lengthObj = intTokens.find(t => t.val >= 10 && t.val <= 7000);
+        if (!lengthObj) continue;
+        const afterLen = intTokens.filter(t => t.pos > lengthObj.pos && t.val >= 1 && t.val <= 999);
+        if (!afterLen.length) continue;
+
+        const qtyObj = afterLen[0];
+        const namePart = tail.slice(0, lengthObj.pos);
+
+        parsed.push({
+          code,
+          name: resolveProfileName(code, namePart),
+          length: lengthObj.val,
+          qty: qtyObj.val
+        });
+      }
       return mergeSheetRows(parsed);
     }
 
     function extractSheetHeader(text) {
-      const raw = String(text || '');
-      const upper = raw.toUpperCase();
+      const upper = String(text || '').toUpperCase();
 
       const genMatch = upper.match(/GEN[İI][ŞS]L[İI]K\D{0,10}(\d{3,4})/);
       const yukMatch = upper.match(/Y[ÜU]KSEKL[İI]K\D{0,10}(\d{3,4})/);
       const dimPair = upper.match(/(\d{3,4})\s*[xX×*]\s*(\d{3,4})/);
 
-      const width = genMatch ? genMatch[1] : (dimPair ? dimPair[1] : '-');
-      const height = yukMatch ? yukMatch[1] : (dimPair ? dimPair[2] : '-');
+      const width = genMatch ? genMatch[1] : (dimPair ? dimPair[1] : '');
+      const height = yukMatch ? yukMatch[1] : (dimPair ? dimPair[2] : '');
 
-      const adetMatch = upper.match(/S[İI]STEM\s*ADET\D{0,8}(\d{1,4})/) || upper.match(/ADET\D{0,8}(\d{1,4})/);
-      const count = adetMatch ? adetMatch[1] : '1';
+      const adetMatch =
+        upper.match(/S[İI]STEM\s*ADET\D{0,8}(\d{1,4})/) ||
+        upper.match(/S[İI]PAR[İI][ŞS]\s*ADET\D{0,8}(\d{1,4})/);
+      const count = adetMatch ? adetMatch[1] : '';
 
       let paint = '';
       const ralMatch = upper.match(/RAL\s*\d{4}(?:\s*(?:MAT|PARLAK|P[ÜU]T[ÜU]RL[ÜU]|TEKST[ÜU]RL[ÜU]))?/);
-      const boyaLine = upper.match(/(?:BOYA\s*KODU|BOYA|RENK)\s*[:=-]?\s*([A-Z0-9ÇĞİÖŞÜ\s\/.-]{3,28})/);
+      const boyaLine = upper.match(/(?:BOYA\s*KODU|BOYA|RENK)\s*[:=-]?\s*([A-Z0-9ÇĞİÖŞÜ\s\/.-]{2,28})/);
       if (ralMatch) {
         paint = ralMatch[0];
       } else if (boyaLine) {
@@ -491,7 +522,7 @@
             }
             const sw = maxX - minX;
             const sh = maxY - minY;
-            const scale = sw < 1400 ? 2 : 1;
+            const scale = sw < 1600 ? 2 : 1;
             const out = document.createElement('canvas');
             out.width = Math.round(sw * scale);
             out.height = Math.round(sh * scale);
@@ -502,7 +533,7 @@
             const d = id.data;
             for (let i = 0; i < d.length; i += 4) {
               const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-              const v = g > 168 ? 255 : (g < 118 ? 0 : g);
+              const v = g > 175 ? 255 : (g < 120 ? 0 : g);
               d[i] = v;
               d[i + 1] = v;
               d[i + 2] = v;
@@ -544,7 +575,7 @@
             items[i].paint = normalizePaintColor(inp.value);
             inp.value = items[i].paint;
           } else if (f === 'name') {
-            items[i].name = inp.value.trim() || 'PROFİL';
+            items[i].name = inp.value.trim();
           } else {
             const v = parseInt(inp.value, 10);
             if (v > 0) items[i][f] = v;
@@ -630,7 +661,7 @@
 
       const legend = Array.from(usedSheets).sort((a, b) => a - b)
         .map(id => {
-          const info = sheetInfo.get(id) || { width: '-', height: '-', count: '1', paint: 'BELİRSİZ' };
+          const info = sheetInfo.get(id) || { width: '', height: '', count: '', paint: '' };
           return `<span class="sheet-pill" style="background:${sheetColor(id)};">#${id} | Genişlik: ${info.width} | Yükseklik: ${info.height} | Adet: ${info.count} | Renk: ${info.paint}</span>`;
         })
         .join('');
@@ -653,13 +684,15 @@
           });
           const formula = Array.from(grouped.entries()).map(([k, cnt]) => {
             const [sid, len, paint] = k.split('|');
-            return `<span class="badge" style="background:${sheetColor(Number(sid))};margin:2px;">(#${sid} [${paint}]: mm ${len}(${cnt}))</span>`;
+            const paintTag = paint ? ` [${paint}]` : '';
+            return `<span class="badge" style="background:${sheetColor(Number(sid))};margin:2px;">(#${sid}${paintTag}: mm ${len}(${cnt}))</span>`;
           }).join(' + ');
 
           const card = document.createElement('div');
           card.className = 'bar-card';
+          const headPaint = group.paint ? ` | Renk: ${group.paint}` : '';
           card.innerHTML =
-            `<strong>Boy #${barNo} [${group.code} - ${group.name}] | Renk: ${group.paint} — ${best.stockLen / 10} cm</strong>` +
+            `<strong>Boy #${barNo} [${group.code} - ${group.name}]${headPaint} — ${best.stockLen / 10} cm</strong>` +
             `<div style="margin:6px 0;">${formula}</div>` +
             `<div style="color:#ef4444;font-weight:700;">Kalan: mm ${rem}</div>`;
 
@@ -670,7 +703,6 @@
             seg.className = 'seg';
             seg.style.width = `${(p.length / best.stockLen) * 100}%`;
             seg.style.background = sheetColor(p.sheetId);
-            seg.title = `#${p.sheetId} (${p.paint}): mm ${p.length}`;
             seg.textContent = `#${p.sheetId}:${p.length}`;
             track.appendChild(seg);
           });
@@ -712,7 +744,9 @@
         thumb.src = dataUrl;
         gallery.appendChild(thumb);
 
-        const res = await window.Tesseract.recognize(canvas, 'tur+eng');
+        const res = await window.Tesseract.recognize(canvas, 'tur+eng', {
+          tessedit_pageseg_mode: '6'
+        });
         const text = res && res.data && res.data.text ? res.data.text : '';
         const rows = parseOcrText(text);
         if (rows.length) {
@@ -728,10 +762,10 @@
 
       renderTable();
       if (added) {
-        status.textContent = `${files.length} görselden ${added} satır (genişlik, yükseklik, adet ve renk ile) eklendi.`;
+        status.textContent = `${files.length} görselden ${added} satır eklendi.`;
         calculate();
       } else {
-        status.textContent = 'Görselde okunabilir profil satırı bulunamadı. Tabloyu daha yakın ve net çekin.';
+        status.textContent = 'Görselde okunabilir profil satırı bulunamadı. Tabloyu daha yakın ve net yükleyin.';
       }
     }
 
