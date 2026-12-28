@@ -38,7 +38,7 @@
       background: var(--bg);
       color: var(--text);
     }
-    .wrap { max-width: 1100px; margin: 0 auto; }
+    .wrap { max-width: 1150px; margin: 0 auto; }
     h1 {
       margin: 0 0 12px;
       text-align: center;
@@ -91,7 +91,6 @@
       cursor: pointer;
       margin: 0;
     }
-    .blue { background: var(--primary); }
     .slate { background: #475569; }
     .green { background: var(--success); }
     .red { background: var(--danger); }
@@ -124,14 +123,14 @@
       width: 100%;
       overflow-x: auto;
       overflow-y: auto;
-      max-height: 340px;
+      max-height: 360px;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: var(--surface);
     }
     table {
       width: 100%;
-      min-width: 720px;
+      min-width: 880px;
       border-collapse: collapse;
     }
     th, td {
@@ -139,7 +138,7 @@
       border-bottom: 1px solid var(--border);
       text-align: left;
       white-space: nowrap;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
     }
     th { color: var(--muted); font-size: 0.78rem; }
     .badge {
@@ -148,13 +147,22 @@
       border-radius: 6px;
       color: #fff;
       font-weight: 700;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
     }
     .summary {
       font-size: 0.88rem;
       color: #93c5fd;
       margin-bottom: 10px;
-      line-height: 1.5;
+      line-height: 1.6;
+    }
+    .sheet-pill {
+      display: inline-block;
+      padding: 4px 9px;
+      margin: 4px 5px 0 0;
+      border-radius: 7px;
+      color: #fff;
+      font-size: 0.79rem;
+      font-weight: 700;
     }
     .bar-card {
       background: var(--surface);
@@ -162,10 +170,12 @@
       border-radius: 8px;
       padding: 10px;
       margin-bottom: 10px;
+      overflow-x: auto;
     }
     .bar-track {
       display: flex;
-      height: 32px;
+      min-width: 480px;
+      height: 34px;
       border-radius: 6px;
       overflow: hidden;
       margin-top: 8px;
@@ -176,7 +186,7 @@
       align-items: center;
       justify-content: center;
       color: #fff;
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 700;
       border-right: 1px solid rgba(255, 255, 255, 0.25);
       overflow: hidden;
@@ -206,11 +216,7 @@
         </div>
       </div>
 
-      <div class="btn-row">
-        <label class="file-btn blue" for="cameraInput">Kamerayla Çek</label>
-        <label class="file-btn slate" for="imageFiles">Görsel Seç (Çoklu)</label>
-      </div>
-      <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+      <label class="file-btn slate" for="imageFiles">Görsel Seç (Çoklu)</label>
       <input type="file" id="imageFiles" accept="image/*" multiple hidden />
 
       <div class="btn-row" style="margin-top:8px;">
@@ -228,6 +234,7 @@
           <thead>
             <tr>
               <th>#</th>
+              <th>Renk (Boya)</th>
               <th>Profil Kodu</th>
               <th>Profil Adı</th>
               <th>Ölçü (mm)</th>
@@ -276,10 +283,19 @@
     };
 
     let sheetCounter = 0;
-    const sheetMeta = new Map();
+    const sheetInfo = new Map();
     let items = [];
 
     const sheetColor = id => sheetColors[(id - 1) % sheetColors.length];
+
+    function normalizePaintColor(raw) {
+      const cleaned = String(raw || '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9ÇĞİÖŞÜ\s\/.-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return cleaned || 'BELİRSİZ';
+    }
 
     function ensureTesseractLoaded() {
       if (typeof window.Tesseract !== 'undefined') {
@@ -400,11 +416,39 @@
       return mergeSheetRows(parsed);
     }
 
-    function extractMeta(text) {
-      const dim = String(text || '').match(/(\d{3,4})\s*[xX×*]\s*(\d{3,4})/);
-      const adet = String(text || '').match(/ADET\D{0,8}(\d{1,4})/i);
-      const count = adet ? adet[1] : '1';
-      return dim ? `${dim[1]} × ${dim[2]} | Adet: ${count}` : `Adet: ${count}`;
+    function extractSheetHeader(text) {
+      const raw = String(text || '');
+      const upper = raw.toUpperCase();
+
+      const genMatch = upper.match(/GEN[İI][ŞS]L[İI]K\D{0,10}(\d{3,4})/);
+      const yukMatch = upper.match(/Y[ÜU]KSEKL[İI]K\D{0,10}(\d{3,4})/);
+      const dimPair = upper.match(/(\d{3,4})\s*[xX×*]\s*(\d{3,4})/);
+
+      const width = genMatch ? genMatch[1] : (dimPair ? dimPair[1] : '-');
+      const height = yukMatch ? yukMatch[1] : (dimPair ? dimPair[2] : '-');
+
+      const adetMatch = upper.match(/S[İI]STEM\s*ADET\D{0,8}(\d{1,4})/) || upper.match(/ADET\D{0,8}(\d{1,4})/);
+      const count = adetMatch ? adetMatch[1] : '1';
+
+      let paint = '';
+      const ralMatch = upper.match(/RAL\s*\d{4}(?:\s*(?:MAT|PARLAK|P[ÜU]T[ÜU]RL[ÜU]|TEKST[ÜU]RL[ÜU]))?/);
+      const boyaLine = upper.match(/(?:BOYA\s*KODU|BOYA|RENK)\s*[:=-]?\s*([A-Z0-9ÇĞİÖŞÜ\s\/.-]{3,28})/);
+      if (ralMatch) {
+        paint = ralMatch[0];
+      } else if (boyaLine) {
+        paint = boyaLine[1].split(/\r?\n/)[0];
+      } else if (/\bPRESS\b/.test(upper)) {
+        paint = 'PRESS';
+      } else if (/\bELOKSAL\b/.test(upper)) {
+        paint = 'ELOKSAL';
+      }
+
+      return {
+        width,
+        height,
+        count,
+        paint: normalizePaintColor(paint)
+      };
     }
 
     function loadAndCropWhiteSheet(file) {
@@ -479,6 +523,7 @@
         const tr = document.createElement('tr');
         tr.innerHTML =
           `<td><span class="badge" style="background:${sheetColor(it.sheetId)}">#${it.sheetId}</span></td>` +
+          `<td><input type="text" value="${it.paint}" data-i="${idx}" data-f="paint" style="min-width:130px;padding:5px;" /></td>` +
           `<td><input type="text" value="${it.code}" data-i="${idx}" data-f="code" style="min-width:170px;padding:5px;" /></td>` +
           `<td><input type="text" value="${it.name}" data-i="${idx}" data-f="name" style="min-width:210px;padding:5px;" /></td>` +
           `<td><input type="number" value="${it.length}" data-i="${idx}" data-f="length" style="width:82px;padding:5px;" /></td>` +
@@ -495,6 +540,9 @@
             items[i].code = norm;
             items[i].name = resolveProfileName(norm, items[i].name);
             renderTable();
+          } else if (f === 'paint') {
+            items[i].paint = normalizePaintColor(inp.value);
+            inp.value = items[i].paint;
           } else if (f === 'name') {
             items[i].name = inp.value.trim() || 'PROFİL';
           } else {
@@ -570,18 +618,27 @@
       const usedSheets = new Set();
       items.forEach(it => {
         usedSheets.add(it.sheetId);
-        if (!groups.has(it.code)) groups.set(it.code, []);
-        for (let q = 0; q < it.qty; q++) groups.get(it.code).push(it);
+        const paint = normalizePaintColor(it.paint);
+        const groupKey = `${it.code}||${paint}`;
+        if (!groups.has(groupKey)) {
+          groups.set(groupKey, { code: it.code, paint, name: it.name, pieces: [] });
+        }
+        for (let q = 0; q < it.qty; q++) {
+          groups.get(groupKey).pieces.push({ ...it, paint });
+        }
       });
 
       const legend = Array.from(usedSheets).sort((a, b) => a - b)
-        .map(id => `<span class="badge" style="background:${sheetColor(id)};margin:2px 4px 0 0;">#${id}: ${sheetMeta.get(id) || ''}</span>`)
+        .map(id => {
+          const info = sheetInfo.get(id) || { width: '-', height: '-', count: '1', paint: 'BELİRSİZ' };
+          return `<span class="sheet-pill" style="background:${sheetColor(id)};">#${id} | Genişlik: ${info.width} | Yükseklik: ${info.height} | Adet: ${info.count} | Renk: ${info.paint}</span>`;
+        })
         .join('');
 
       let totalBars = 0;
       let barNo = 0;
-      groups.forEach((pieces, code) => {
-        const best = chooseStock(pieces, mode, blade);
+      groups.forEach(group => {
+        const best = chooseStock(group.pieces, mode, blade);
         totalBars += best.bars.length;
         best.bars.forEach(bar => {
           barNo += 1;
@@ -591,18 +648,18 @@
 
           const grouped = new Map();
           bar.forEach(p => {
-            const k = `${p.sheetId}|${p.length}`;
+            const k = `${p.sheetId}|${p.length}|${p.paint}`;
             grouped.set(k, (grouped.get(k) || 0) + 1);
           });
           const formula = Array.from(grouped.entries()).map(([k, cnt]) => {
-            const [sid, len] = k.split('|');
-            return `<span class="badge" style="background:${sheetColor(Number(sid))};margin:2px;">(#${sid}: mm ${len}(${cnt}))</span>`;
+            const [sid, len, paint] = k.split('|');
+            return `<span class="badge" style="background:${sheetColor(Number(sid))};margin:2px;">(#${sid} [${paint}]: mm ${len}(${cnt}))</span>`;
           }).join(' + ');
 
           const card = document.createElement('div');
           card.className = 'bar-card';
           card.innerHTML =
-            `<strong>Boy #${barNo} [${code} - ${bar[0].name}] — ${best.stockLen / 10} cm</strong>` +
+            `<strong>Boy #${barNo} [${group.code} - ${group.name}] | Renk: ${group.paint} — ${best.stockLen / 10} cm</strong>` +
             `<div style="margin:6px 0;">${formula}</div>` +
             `<div style="color:#ef4444;font-weight:700;">Kalan: mm ${rem}</div>`;
 
@@ -613,6 +670,7 @@
             seg.className = 'seg';
             seg.style.width = `${(p.length / best.stockLen) * 100}%`;
             seg.style.background = sheetColor(p.sheetId);
+            seg.title = `#${p.sheetId} (${p.paint}): mm ${p.length}`;
             seg.textContent = `#${p.sheetId}:${p.length}`;
             track.appendChild(seg);
           });
@@ -629,7 +687,7 @@
         });
       });
 
-      summary.innerHTML = `Toplam Boy: ${totalBars} adet<div style="margin-top:4px;">${legend}</div>`;
+      summary.innerHTML = `Toplam Boy: ${totalBars} adet (aynı renk ve aynı kod birleştirildi)<div style="margin-top:4px;">${legend}</div>`;
     }
 
     async function processFiles(fileList) {
@@ -659,9 +717,10 @@
         const rows = parseOcrText(text);
         if (rows.length) {
           sheetCounter += 1;
-          sheetMeta.set(sheetCounter, extractMeta(text));
+          const header = extractSheetHeader(text);
+          sheetInfo.set(sheetCounter, header);
           rows.forEach(r => {
-            items.push({ sheetId: sheetCounter, ...r });
+            items.push({ sheetId: sheetCounter, paint: header.paint, ...r });
             added += 1;
           });
         }
@@ -669,22 +728,20 @@
 
       renderTable();
       if (added) {
-        status.textContent = `${files.length} görselden ${added} satır eklendi.`;
+        status.textContent = `${files.length} görselden ${added} satır (genişlik, yükseklik, adet ve renk ile) eklendi.`;
         calculate();
       } else {
         status.textContent = 'Görselde okunabilir profil satırı bulunamadı. Tabloyu daha yakın ve net çekin.';
       }
     }
 
-    document.getElementById('cameraInput').addEventListener('change', e => processFiles(e.target.files));
     document.getElementById('imageFiles').addEventListener('change', e => processFiles(e.target.files));
     document.getElementById('calcBtn').addEventListener('click', calculate);
     document.getElementById('stockLength').addEventListener('change', calculate);
     document.getElementById('clearBtn').addEventListener('click', () => {
       sheetCounter = 0;
-      sheetMeta.clear();
+      sheetInfo.clear();
       items = [];
-      document.getElementById('cameraInput').value = '';
       document.getElementById('imageFiles').value = '';
       document.getElementById('gallery').innerHTML = '';
       document.getElementById('status').style.display = 'none';
