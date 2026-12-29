@@ -74,7 +74,7 @@
       color: var(--muted);
       margin-bottom: 4px;
     }
-    select, input, textarea {
+    select, input {
       width: 100%;
       padding: 9px 10px;
       border-radius: 8px;
@@ -83,12 +83,6 @@
       color: var(--text);
       font-size: 0.9rem;
       font-family: inherit;
-    }
-    textarea {
-      min-height: 110px;
-      resize: vertical;
-      margin-top: 8px;
-      line-height: 1.45;
     }
     .btn-row {
       display: grid;
@@ -110,7 +104,6 @@
       margin: 0;
     }
     .blue { background: var(--primary); }
-    .slate { background: #475569; }
     .green { background: var(--success); }
     .red { background: var(--danger); }
     .status {
@@ -202,10 +195,6 @@
 
       <div class="status" id="status"></div>
       <div id="topSheets" style="margin-top:8px;"></div>
-
-      <label for="ocrTextBox" style="margin-top:10px;">Tanınan Metin (düzenleyip veya yapıştırıp ekleyebilirsiniz)</label>
-      <textarea id="ocrTextBox" placeholder="Görselden okunan metin burada görünür..."></textarea>
-      <button type="button" class="btn slate" id="parseTextBtn" style="margin-top:6px;">Metinden Siparişe Ekle</button>
     </div>
 
     <div class="card">
@@ -606,4 +595,212 @@
             const norm = normalizeCode(inp.value);
             if (norm) {
               items[i].code = norm;
-              items[i].name = resolveProfileName(norm, items[i]
+              items[i].name = resolveProfileName(norm, items[i].name);
+            }
+            renderTable();
+          } else if (f === 'paint') {
+            items[i].paint = cleanPaintText(inp.value);
+            inp.value = items[i].paint;
+          } else if (f === 'name') {
+            items[i].name = inp.value.trim();
+          } else {
+            const v = parseInt(inp.value, 10);
+            if (v > 0) items[i][f] = v;
+          }
+          calculate();
+        });
+      });
+      tbody.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          items.splice(parseInt(btn.dataset.del, 10), 1);
+          renderTable();
+          calculate();
+        });
+      });
+    }
+
+    function pack(pieces, stockLen, blade) {
+      const sorted = [...pieces].sort((a, b) => b.length - a.length);
+      const bars = [];
+      sorted.forEach(p => {
+        if (p.length > stockLen) return;
+        let ok = false;
+        for (let i = 0; i < bars.length; i++) {
+          const used = bars[i].reduce((s, x) => s + x.length + blade, 0);
+          if (used + p.length <= stockLen) {
+            bars[i].push(p);
+            ok = true;
+            break;
+          }
+        }
+        if (!ok) bars.push([p]);
+      });
+      const waste = bars.reduce((tot, b) => {
+        const sum = b.reduce((s, x) => s + x.length, 0);
+        const loss = Math.max(0, b.length - 1) * blade;
+        return tot + Math.max(0, stockLen - sum - loss);
+      }, 0);
+      return { bars, waste };
+    }
+
+    function chooseStock(pieces, mode, blade) {
+      const maxLen = Math.max(...pieces.map(p => p.length));
+      if (mode !== 'auto') {
+        const fixed = parseInt(mode, 10);
+        return { stockLen: fixed, ...pack(pieces, fixed, blade) };
+      }
+      const list = [6000, 6500, 7000].filter(x => x >= maxLen);
+      if (!list.length) return { stockLen: 7000, bars: [], waste: 0 };
+      let best = null;
+      list.forEach(len => {
+        const res = pack(pieces, len, blade);
+        if (!best || res.waste < best.waste || (res.waste === best.waste && res.bars.length < best.bars.length)) {
+          best = { stockLen: len, ...res };
+        }
+      });
+      return best;
+    }
+
+    function calculate() {
+      const mode = document.getElementById('stockLength').value;
+      const blade = Math.max(0, parseInt(document.getElementById('bladeThickness').value, 10) || 0);
+      const orderBody = document.getElementById('orderBody');
+      const orderSummary = document.getElementById('orderSummary');
+      orderBody.innerHTML = '';
+      lastOrderText = '';
+
+      if (!items.length) {
+        orderSummary.textContent = '';
+        return;
+      }
+
+      const groups = new Map();
+      items.forEach(it => {
+        const paint = cleanPaintText(it.paint);
+        const groupKey = `${paint}||${it.code}`;
+        if (!groups.has(groupKey)) {
+          groups.set(groupKey, { code: it.code, paint, name: it.name, pieces: [] });
+        }
+        for (let q = 0; q < it.qty; q++) {
+          groups.get(groupKey).pieces.push({ ...it, paint });
+        }
+      });
+
+      const sortedGroups = Array.from(groups.values()).sort((a, b) => {
+        if (a.paint !== b.paint) return a.paint.localeCompare(b.paint, 'tr');
+        return a.code.localeCompare(b.code, 'tr');
+      });
+
+      const totalsByLength = new Map();
+      const copyLines = [];
+      let totalBars = 0;
+
+      sortedGroups.forEach(group => {
+        const best = chooseStock(group.pieces, mode, blade);
+        const barCount = best.bars.length;
+        const lenCm = best.stockLen / 10;
+        totalBars += barCount;
+        totalsByLength.set(lenCm, (totalsByLength.get(lenCm) || 0) + barCount);
+
+        const firstInfo = best.bars.length ? (sheetInfo.get(best.bars[0][0].sheetId) || {}) : {};
+        const displayCode = isTripleGroup(group.code)
+          ? (firstInfo.systemName || 'SÜRME SİSTEM')
+          : group.code;
+
+        const orderTr = document.createElement('tr');
+        orderTr.innerHTML =
+          `<td>${group.paint}</td>` +
+          `<td><strong>${displayCode}</strong></td>` +
+          `<td>${group.name}</td>` +
+          `<td><span class="badge" style="background:#2563eb;">${lenCm} cm × ${barCount} Boy</span></td>`;
+        orderBody.appendChild(orderTr);
+
+        copyLines.push(`${group.paint ? group.paint + ' | ' : ''}${displayCode} | ${group.name} | ${lenCm} cm × ${barCount} Boy`);
+      });
+
+      const lenSummary = Array.from(totalsByLength.entries())
+        .sort((a, b) => b[0] - a[0])
+        .map(([cm, cnt]) => `${cm} cm: ${cnt} Boy`)
+        .join(' | ');
+      const modeText = mode === 'auto' ? 'Otomatik (700 / 650 / 600 cm)' : `${parseInt(mode, 10) / 10} cm`;
+      const headerLine = `Mod: ${modeText} | ${lenSummary} | Toplam: ${totalBars} Boy`;
+      orderSummary.textContent = headerLine;
+      lastOrderText = [headerLine, ...copyLines].join('\n');
+    }
+
+    function addFromOcrText(rawText) {
+      const header = extractSheetHeader(rawText);
+      const rows = parseLinesText(rawText);
+      if (!rows.length) return 0;
+      sheetCounter += 1;
+      sheetInfo.set(sheetCounter, header);
+      rows.forEach(r => {
+        items.push({ sheetId: sheetCounter, paint: header.paint, ...r });
+      });
+      return rows.length;
+    }
+
+    async function processFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const status = document.getElementById('status');
+      status.style.display = 'block';
+      status.textContent = 'OCR motoru hazırlanıyor...';
+
+      const ready = await ensureTesseractLoaded();
+      if (!ready) {
+        status.textContent = 'OCR yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.';
+        return;
+      }
+
+      let added = 0;
+      for (let i = 0; i < files.length; i++) {
+        status.textContent = `Okunuyor: ${i + 1} / ${files.length}...`;
+        const canvas = await prepareDocumentCanvas(files[i]);
+        const res = await window.Tesseract.recognize(canvas, 'tur+eng', {
+          tessedit_pageseg_mode: '3'
+        });
+        const text = res && res.data && res.data.text ? res.data.text : '';
+        added += addFromOcrText(text);
+      }
+
+      renderTopSheets();
+      renderTable();
+      if (added) {
+        status.textContent = `${files.length} görselden ${added} satır siparişe eklendi.`;
+        calculate();
+      } else {
+        status.textContent = 'Görselde okunabilir T.XXXX satırı bulunamadı.';
+      }
+    }
+
+    document.getElementById('inputFiles').addEventListener('change', e => processFiles(e.target.files));
+    document.getElementById('copyOrderBtn').addEventListener('click', async () => {
+      const status = document.getElementById('status');
+      if (!lastOrderText) return;
+      try {
+        await navigator.clipboard.writeText(lastOrderText);
+        status.style.display = 'block';
+        status.textContent = 'Sipariş özeti kopyalandı.';
+      } catch (e) {
+        status.style.display = 'block';
+        status.textContent = 'Kopyalama izni alınamadı.';
+      }
+    });
+    document.getElementById('calcBtn').addEventListener('click', calculate);
+    document.getElementById('stockLength').addEventListener('change', calculate);
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      sheetCounter = 0;
+      sheetInfo.clear();
+      items = [];
+      lastOrderText = '';
+      document.getElementById('inputFiles').value = '';
+      document.getElementById('topSheets').innerHTML = '';
+      document.getElementById('status').style.display = 'none';
+      document.getElementById('orderBody').innerHTML = '';
+      document.getElementById('orderSummary').textContent = '';
+      document.getElementById('cutsBody').innerHTML = '';
+    });
+  </script>
+</body>
+</html>
