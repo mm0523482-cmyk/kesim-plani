@@ -1,22 +1,353 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alüminyum Profil Kesim Planlayıcı</title>
+  <script>
+    (function () {
+      var s = document.createElement('script');
+      s.src = [
+        'https:/',
+        'cdn.' + 'jsdelivr' + '.net',
+        'npm',
+        'tesseract.js@5.1.1',
+        'dist',
+        'tesseract.min.js'
+      ].join('/');
+      document.head.appendChild(s);
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --surface: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap { max-width: 1150px; margin: 0 auto; }
+    h1 {
+      margin: 0 0 12px;
+      text-align: center;
+      font-size: 1.25rem;
+      color: #60a5fa;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .top-bar {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    select, input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn, .file-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      margin: 0;
+    }
+    .slate { background: #475569; }
+    .green { background: var(--success); }
+    .red { background: var(--danger); }
+    .status {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: #172554;
+      border: 1px solid #3b82f6;
+      color: #dbeafe;
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+    .gallery {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-top: 10px;
+    }
+    .gallery img {
+      width: 62px;
+      height: 62px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+    }
+    .sheet-pill {
+      display: inline-block;
+      padding: 5px 10px;
+      margin: 4px 6px 0 0;
+      border-radius: 7px;
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .scroll-box {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 360px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      min-width: 880px;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+      font-size: 0.84rem;
+    }
+    th { color: var(--muted); font-size: 0.78rem; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+    .summary {
+      font-size: 0.88rem;
+      color: #93c5fd;
+      margin-bottom: 10px;
+      line-height: 1.6;
+    }
+    .bar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+    }
+    .bar-track {
+      display: flex;
+      min-width: 480px;
+      height: 34px;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 8px;
+      border: 1px solid var(--border);
+    }
+    .seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 0.71rem;
+      font-weight: 700;
+      border-right: 1px solid rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 0 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Alüminyum Profil Kesim Planlayıcı</h1>
+
+    <div class="card">
+      <div class="top-bar">
+        <div>
+          <label for="stockLength">Profil Boyu (cm)</label>
+          <select id="stockLength">
+            <option value="auto">Otomatik (700 / 650 / 600)</option>
+            <option value="7000">700 cm</option>
+            <option value="6500">650 cm</option>
+            <option value="6000">600 cm</option>
+          </select>
+        </div>
+        <div>
+          <label for="bladeThickness">Testere (mm)</label>
+          <input type="number" id="bladeThickness" value="4" min="0" />
+        </div>
+      </div>
+
+      <label class="file-btn slate" for="imageFiles">Görsel Seç (Çoklu)</label>
+      <input type="file" id="imageFiles" accept="image/*" multiple hidden />
+
+      <div class="btn-row" style="margin-top:8px;">
+        <button type="button" class="btn green" id="calcBtn">Hesapla</button>
+        <button type="button" class="btn red" id="clearBtn">Verileri Temizle</button>
+      </div>
+
+      <div class="status" id="status"></div>
+      <div id="topSheets" style="margin-top:8px;"></div>
+      <div class="gallery" id="gallery"></div>
+    </div>
+
+    <div class="card">
+      <div class="scroll-box">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Renk (Boya)</th>
+              <th>Profil Kodu</th>
+              <th>Profil Adı</th>
+              <th>Ölçü (mm)</th>
+              <th>Adet</th>
+              <th>Sil</th>
+            </tr>
+          </thead>
+          <tbody id="cutsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="summary" id="summary"></div>
+      <div id="results"></div>
+    </div>
+  </div>
+
+  <script>
+    const sheetColors = [
+      '#2563eb', '#16a34a', '#ea580c', '#7c3aed', '#0d9488',
+      '#db2777', '#ca8a04', '#0284c7', '#4f46e5', '#059669'
+    ];
+
+    const tripleCode = 'T.2357 / T.2358 / T.2367';
+    const tripleName = 'TEK TARAFLI TUTAMAK / ÇİFT TARAFLI TUTAMAK / SÜRME İSPANYOLET PROFİLİ';
+
+    const profileNames = {
+      'T.2351': '3 KANALLI ÜST KASA',
+      'T.2352': '3 KANALLI ALT KASA',
+      'T.2353': '3 KANALLI YAN KASA',
+      'T.2354': 'YAN KASA İÇ PROFİLİ',
+      'T.2355': 'CAM BAZASI',
+      'T.2356': 'ÇEKME BAZA PROFİLİ',
+      'T.2357': 'TEK TARAFLI TUTAMAK',
+      'T.2358': 'ÇİFT TARAFLI TUTAMAK',
+      'T.2359': 'ORTA BİRLEŞİM PROFİLİ',
+      'T.2360': 'KÖŞE DÖNÜŞ PROFİLİ',
+      'T.2361': '4 KANALLI ÜST KASA',
+      'T.2362': '4 KANALLI ALT KASA',
+      'T.2363': '4 KANALLI YAN KASA',
+      'T.2365': '3 KANALLI EŞİKSİZ ALT KASA',
+      'T.2366': '4 KANALLI EŞİKSİZ ALT KASA',
+      'T.2367': 'SÜRME İSPANYOLET PROFİLİ',
+      [tripleCode]: tripleName
+    };
+
+    let sheetCounter = 0;
+    const sheetInfo = new Map();
+    let items = [];
+
+    const sheetColor = id => sheetColors[(id - 1) % sheetColors.length];
+
+    function cleanPaintText(raw) {
+      const val = String(raw || '')
+        .toUpperCase()
+        .split(/\r?\n|S[İI]PAR[İI][ŞS]|TAR[İI]H|M[ÜU][ŞS]TER[İI]|ADET|GEN[İI][ŞS]|Y[ÜU]KSEK|S[İI]STEM|KODU/)[0]
+        .replace(/[^A-Z0-9ÇĞİÖŞÜ\s\/.-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!val || /^(S[İI]PAR[İI][ŞS]|TAR[İI]H|BOYA|RENK|YOK|-+)$/.test(val)) return '';
+      return val;
+    }
+
+    function ensureTesseractLoaded() {
+      if (typeof window.Tesseract !== 'undefined') {
+        return Promise.resolve(true);
+      }
+      return new Promise(resolve => {
+        const s = document.createElement('script');
+        s.src = [
+          'https:/',
+          'unpkg' + '.com',
+          'tesseract.js@5.1.1',
+          'dist',
+          'tesseract.min.js'
+        ].join('/');
+        const timer = setTimeout(() => resolve(typeof window.Tesseract !== 'undefined'), 12000);
+        s.onload = () => {
+          clearTimeout(timer);
+          resolve(typeof window.Tesseract !== 'undefined');
+        };
+        s.onerror = () => {
+          clearTimeout(timer);
+          resolve(false);
+        };
+        document.head.appendChild(s);
+      });
+    }
+
     function extractCodesFromLine(raw) {
       const cleaned = String(raw || '')
         .toUpperCase()
         .replace(/[|[\](){}_—–]/g, ' ')
-        .replace(/(?:^|\s)[T7]\s*[.,:;]?\s*(\d{3,5})\b/g, ' T.$1 ');
+        .replace(/(?:^|\s)[T7]\s*[.,:;]?\s*(\d{4})\b/g, ' T.$1 ');
 
       const unique = [];
-      const matches = cleaned.match(/\bT\.\d{3,5}\b/g) || [];
+      const matches = cleaned.match(/\bT\.\d{4}\b/g) || [];
       matches.forEach(m => {
         if (!unique.includes(m)) unique.push(m);
       });
-
       return unique;
+    }
+
+    function isTripleGroup(code) {
+      return code === tripleCode || String(code || '').split(' / ').length >= 3;
     }
 
     function normalizeCode(raw) {
       const codes = extractCodesFromLine(raw);
       if (!codes.length) {
-        const digitsOnly = String(raw || '').match(/^\s*(\d{3,5})\s*$/);
+        const digitsOnly = String(raw || '').match(/^\s*(\d{4})\s*$/);
         return digitsOnly ? `T.${digitsOnly[1]}` : '';
       }
       if (codes.some(c => c === 'T.2357' || c === 'T.2358' || c === 'T.2367')) {
@@ -26,6 +357,40 @@
         return codes.slice(0, 3).sort().join(' / ');
       }
       return codes.join(' / ');
+    }
+
+    function resolveProfileName(code, fallbackText) {
+      if (profileNames[code]) return profileNames[code];
+      if (code.includes(' / ')) {
+        const parts = code.split(' / ').map(c => profileNames[c]).filter(Boolean);
+        if (parts.length) return parts.join(' / ');
+      }
+      const cleaned = String(fallbackText || '')
+        .replace(/[^A-Za-zÇĞİÖŞÜçğıöşü\s\/-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return cleaned || 'PROFİL';
+    }
+
+    function mergeSheetRows(rows) {
+      const map = new Map();
+      rows.forEach(r => {
+        const code = normalizeCode(r.code);
+        const length = parseInt(r.length, 10);
+        const qty = parseInt(r.qty, 10);
+        if (!code || !(length > 0) || !(qty > 0)) return;
+        const key = `${code}|${length}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            code,
+            name: resolveProfileName(code, r.name),
+            length,
+            qty: 0
+          });
+        }
+        map.get(key).qty += qty;
+      });
+      return Array.from(map.values());
     }
 
     function extractIntegers(str) {
@@ -39,3 +404,429 @@
       }
       return out;
     }
+
+    function parseOcrText(text) {
+      const parsed = [];
+      const rawLines = String(text || '')
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      for (let idx = 0; idx < rawLines.length; idx++) {
+        let line = rawLines[idx];
+        const foundCodes = extractCodesFromLine(line);
+        if (!foundCodes.length) continue;
+
+        if (
+          idx + 1 < rawLines.length &&
+          foundCodes.includes('T.2357') &&
+          /T\s*[.,:;]?\s*(?:2358|2367)/i.test(rawLines[idx + 1])
+        ) {
+          line = `${line} ${rawLines[idx + 1]}`;
+          idx += 1;
+        }
+
+        const code = normalizeCode(line);
+        if (!code || !code.startsWith('T.')) continue;
+
+        const clean = line.replace(/[|[\](){}~_—–]/g, ' ').replace(/\s+/g, ' ').trim();
+        const lastNum = code.split(' / ').pop().replace(/^T\./, '');
+        const cutAt = clean.lastIndexOf(lastNum);
+        let tail = cutAt >= 0 ? clean.slice(cutAt + lastNum.length).trim() : clean;
+
+        let ints = extractIntegers(tail);
+        if (ints.length < 2 && idx + 1 < rawLines.length && !extractCodesFromLine(rawLines[idx + 1]).length) {
+          tail = `${tail} ${rawLines[idx + 1]}`;
+          ints = extractIntegers(tail);
+        }
+        if (ints.length < 2) continue;
+
+        const lengthObj = ints.find(t => t.val >= 10 && t.val <= 7000);
+        if (!lengthObj) continue;
+        const afterLen = ints.filter(t => t.pos > lengthObj.pos && t.val >= 1 && t.val <= 999);
+        if (!afterLen.length) continue;
+
+        const namePart = tail.slice(0, lengthObj.pos);
+        parsed.push({
+          code,
+          name: resolveProfileName(code, namePart),
+          length: lengthObj.val,
+          qty: afterLen[0].val
+        });
+      }
+      return mergeSheetRows(parsed);
+    }
+
+    function detectSystemLabel(upper) {
+      const hasEsiksiz = /E[ŞS][İI]KS[İI]Z/.test(upper);
+      const combo = upper.match(/(\d\s*\+\s*\d|\d)\s*['’`-]?\s*L[ÜU]/);
+      if (combo) {
+        const base = `${combo[1].replace(/\s+/g, '')}'lü`;
+        return hasEsiksiz ? `Eşiksiz ${base}` : base;
+      }
+      if (hasEsiksiz) return 'Eşiksiz';
+      const line = upper
+        .split(/\r?\n/)
+        .find(l => /S[İI]STEM|S[ÜU]RME/.test(l));
+      return line ? line.replace(/[|[\]]/g, ' ').trim().slice(0, 28) : '';
+    }
+
+    function extractSheetHeader(text) {
+      const upper = String(text || '').toUpperCase();
+      const systemName = detectSystemLabel(upper);
+
+      const genMatch = upper.match(/GEN[İI][ŞS]L[İI]K\D{0,10}(\d{3,4})/);
+      const yukMatch = upper.match(/Y[ÜU]KSEKL[İI]K\D{0,10}(\d{3,4})/);
+      const dimPair = upper.match(/(\d{3,4})\s*[xX×*]\s*(\d{3,4})/);
+
+      const width = genMatch ? genMatch[1] : (dimPair ? dimPair[1] : '');
+      const height = yukMatch ? yukMatch[1] : (dimPair ? dimPair[2] : '');
+
+      const adetMatch =
+        upper.match(/S[İI]STEM\s*ADET\D{0,8}(\d{1,4})/) ||
+        upper.match(/S[İI]PAR[İI][ŞS]\s*ADET\D{0,8}(\d{1,4})/);
+      const count = adetMatch ? adetMatch[1] : '';
+
+      let paint = '';
+      const ralMatch = upper.match(/RAL\s*\d{4}(?:\s*(?:MAT|PARLAK|P[ÜU]T[ÜU]RL[ÜU]|TEKST[ÜU]RL[ÜU]))?/);
+      const boyaLine = upper.match(/(?:BOYA\s*KODU|BOYA|RENK)\s*[:=-]?\s*([A-Z0-9ÇĞİÖŞÜ\s\/.-]{2,28})/);
+      if (ralMatch) {
+        paint = ralMatch[0];
+      } else if (boyaLine) {
+        paint = boyaLine[1];
+      } else if (/\bPRESS\b/.test(upper)) {
+        paint = 'PRESS';
+      } else if (/\bELOKSAL\b/.test(upper)) {
+        paint = 'ELOKSAL';
+      }
+
+      return {
+        systemName,
+        width,
+        height,
+        count,
+        paint: cleanPaintText(paint)
+      };
+    }
+
+    function formatSheetPill(id) {
+      const info = sheetInfo.get(id) || { systemName: '', width: '', height: '', count: '', paint: '' };
+      const parts = [`#${id}`];
+      if (info.systemName) parts.push(info.systemName);
+      if (info.width) parts.push(`Genişlik: ${info.width}`);
+      if (info.height) parts.push(`Yükseklik: ${info.height}`);
+      if (info.count) parts.push(`Adet: ${info.count}`);
+      if (info.paint) parts.push(`Renk: ${info.paint}`);
+      return `<span class="sheet-pill" style="background:${sheetColor(id)};">${parts.join(' | ')}</span>`;
+    }
+
+    function renderTopSheets() {
+      const topBox = document.getElementById('topSheets');
+      const ids = Array.from(sheetInfo.keys()).sort((a, b) => a - b);
+      topBox.innerHTML = ids.map(formatSheetPill).join('');
+    }
+
+    function loadAndCropWhiteSheet(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = e => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const tmp = document.createElement('canvas');
+            tmp.width = img.width;
+            tmp.height = img.height;
+            const tctx = tmp.getContext('2d');
+            tctx.drawImage(img, 0, 0);
+            const data = tctx.getImageData(0, 0, tmp.width, tmp.height).data;
+
+            let minX = tmp.width;
+            let minY = tmp.height;
+            let maxX = 0;
+            let maxY = 0;
+            const step = 4;
+            for (let y = 0; y < tmp.height; y += step) {
+              for (let x = 0; x < tmp.width; x += step) {
+                const i = (y * tmp.width + x) * 4;
+                const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                if (lum > 180) {
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+            if (maxX <= minX || maxY <= minY) {
+              minX = 0;
+              minY = 0;
+              maxX = tmp.width;
+              maxY = tmp.height;
+            }
+            const sw = maxX - minX;
+            const sh = maxY - minY;
+            const scale = sw < 1800 ? 2 : 1;
+            const out = document.createElement('canvas');
+            out.width = Math.round(sw * scale);
+            out.height = Math.round(sh * scale);
+            const octx = out.getContext('2d');
+            octx.drawImage(img, minX, minY, sw, sh, 0, 0, out.width, out.height);
+
+            const id = octx.getImageData(0, 0, out.width, out.height);
+            const d = id.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              const v = g > 210 ? 255 : g;
+              d[i] = v;
+              d[i + 1] = v;
+              d[i + 2] = v;
+            }
+            octx.putImageData(id, 0, 0);
+            resolve({ canvas: out, dataUrl: e.target.result });
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('cutsBody');
+      tbody.innerHTML = '';
+      items.forEach((it, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          `<td><span class="badge" style="background:${sheetColor(it.sheetId)}">#${it.sheetId}</span></td>` +
+          `<td><input type="text" value="${it.paint}" data-i="${idx}" data-f="paint" style="min-width:130px;padding:5px;" /></td>` +
+          `<td><input type="text" value="${it.code}" data-i="${idx}" data-f="code" style="min-width:170px;padding:5px;" /></td>` +
+          `<td><input type="text" value="${it.name}" data-i="${idx}" data-f="name" style="min-width:210px;padding:5px;" /></td>` +
+          `<td><input type="number" value="${it.length}" data-i="${idx}" data-f="length" style="width:82px;padding:5px;" /></td>` +
+          `<td><input type="number" value="${it.qty}" data-i="${idx}" data-f="qty" style="width:68px;padding:5px;" /></td>` +
+          `<td><button type="button" class="btn red" data-del="${idx}" style="padding:5px 9px;">X</button></td>`;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const i = parseInt(inp.dataset.i, 10);
+          const f = inp.dataset.f;
+          if (f === 'code') {
+            const norm = normalizeCode(inp.value);
+            if (norm) {
+              items[i].code = norm;
+              items[i].name = resolveProfileName(norm, items[i].name);
+            }
+            renderTable();
+          } else if (f === 'paint') {
+            items[i].paint = cleanPaintText(inp.value);
+            inp.value = items[i].paint;
+          } else if (f === 'name') {
+            items[i].name = inp.value.trim();
+          } else {
+            const v = parseInt(inp.value, 10);
+            if (v > 0) items[i][f] = v;
+          }
+        });
+      });
+      tbody.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          items.splice(parseInt(btn.dataset.del, 10), 1);
+          renderTable();
+          calculate();
+        });
+      });
+    }
+
+    function pack(pieces, stockLen, blade) {
+      const sorted = [...pieces].sort((a, b) => b.length - a.length);
+      const bars = [];
+      sorted.forEach(p => {
+        if (p.length > stockLen) return;
+        let ok = false;
+        for (let i = 0; i < bars.length; i++) {
+          const used = bars[i].reduce((s, x) => s + x.length + blade, 0);
+          if (used + p.length <= stockLen) {
+            bars[i].push(p);
+            ok = true;
+            break;
+          }
+        }
+        if (!ok) bars.push([p]);
+      });
+      const waste = bars.reduce((tot, b) => {
+        const sum = b.reduce((s, x) => s + x.length, 0);
+        const loss = Math.max(0, b.length - 1) * blade;
+        return tot + Math.max(0, stockLen - sum - loss);
+      }, 0);
+      return { bars, waste };
+    }
+
+    function chooseStock(pieces, mode, blade) {
+      const maxLen = Math.max(...pieces.map(p => p.length));
+      if (mode !== 'auto') {
+        const fixed = parseInt(mode, 10);
+        return { stockLen: fixed, ...pack(pieces, fixed, blade) };
+      }
+      const list = [6000, 6500, 7000].filter(x => x >= maxLen);
+      if (!list.length) return { stockLen: 7000, bars: [], waste: 0 };
+      let best = null;
+      list.forEach(len => {
+        const res = pack(pieces, len, blade);
+        if (!best || res.waste < best.waste || (res.waste === best.waste && res.bars.length < best.bars.length)) {
+          best = { stockLen: len, ...res };
+        }
+      });
+      return best;
+    }
+
+    function calculate() {
+      const mode = document.getElementById('stockLength').value;
+      const blade = Math.max(0, parseInt(document.getElementById('bladeThickness').value, 10) || 0);
+      const summary = document.getElementById('summary');
+      const results = document.getElementById('results');
+      results.innerHTML = '';
+
+      if (!items.length) {
+        summary.textContent = '';
+        return;
+      }
+
+      const groups = new Map();
+      items.forEach(it => {
+        const paint = cleanPaintText(it.paint);
+        const groupKey = `${it.code}||${paint}`;
+        if (!groups.has(groupKey)) {
+          groups.set(groupKey, { code: it.code, paint, name: it.name, pieces: [] });
+        }
+        for (let q = 0; q < it.qty; q++) {
+          groups.get(groupKey).pieces.push({ ...it, paint });
+        }
+      });
+
+      let totalBars = 0;
+      let barNo = 0;
+      groups.forEach(group => {
+        const best = chooseStock(group.pieces, mode, blade);
+        totalBars += best.bars.length;
+        best.bars.forEach(bar => {
+          barNo += 1;
+          const cutsSum = bar.reduce((s, p) => s + p.length, 0);
+          const loss = Math.max(0, bar.length - 1) * blade;
+          const rem = Math.max(0, best.stockLen - cutsSum - loss);
+
+          const grouped = new Map();
+          bar.forEach(p => {
+            const k = `${p.sheetId}|${p.length}|${p.paint}`;
+            grouped.set(k, (grouped.get(k) || 0) + 1);
+          });
+          const formula = Array.from(grouped.entries()).map(([k, cnt]) => {
+            const [sid, len, paint] = k.split('|');
+            const paintTag = paint ? ` [${paint}]` : '';
+            return `<span class="badge" style="background:${sheetColor(Number(sid))};margin:2px;">(#${sid}${paintTag}: mm ${len}(${cnt}))</span>`;
+          }).join(' + ');
+
+          const firstInfo = sheetInfo.get(bar[0].sheetId) || {};
+          const barTitle = isTripleGroup(group.code)
+            ? (firstInfo.systemName || 'SÜRME SİSTEM')
+            : `${group.code} - ${group.name}`;
+
+          const card = document.createElement('div');
+          card.className = 'bar-card';
+          const headPaint = group.paint ? ` | Renk: ${group.paint}` : '';
+          card.innerHTML =
+            `<strong>Boy #${barNo} [${barTitle}]${headPaint} — ${best.stockLen / 10} cm</strong>` +
+            `<div style="margin:6px 0;">${formula}</div>` +
+            `<div style="color:#ef4444;font-weight:700;">Kalan: mm ${rem}</div>`;
+
+          const track = document.createElement('div');
+          track.className = 'bar-track';
+          bar.forEach(p => {
+            const seg = document.createElement('div');
+            seg.className = 'seg';
+            seg.style.width = `${(p.length / best.stockLen) * 100}%`;
+            seg.style.background = sheetColor(p.sheetId);
+            seg.textContent = `#${p.sheetId}:${p.length}`;
+            track.appendChild(seg);
+          });
+          if (rem > 0) {
+            const rSeg = document.createElement('div');
+            rSeg.className = 'seg';
+            rSeg.style.width = `${(rem / best.stockLen) * 100}%`;
+            rSeg.style.background = '#dc2626';
+            rSeg.textContent = `${rem}`;
+            track.appendChild(rSeg);
+          }
+          card.appendChild(track);
+          results.appendChild(card);
+        });
+      });
+
+      summary.textContent = `Toplam Boy: ${totalBars} adet (aynı renk ve aynı kod birleştirildi)`;
+    }
+
+    async function processFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const status = document.getElementById('status');
+      const gallery = document.getElementById('gallery');
+      status.style.display = 'block';
+      status.textContent = 'OCR motoru hazırlanıyor...';
+
+      const ready = await ensureTesseractLoaded();
+      if (!ready) {
+        status.textContent = 'OCR yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.';
+        return;
+      }
+
+      let added = 0;
+      for (let i = 0; i < files.length; i++) {
+        status.textContent = `Okunuyor: ${i + 1} / ${files.length}...`;
+        const { canvas, dataUrl } = await loadAndCropWhiteSheet(files[i]);
+        const thumb = document.createElement('img');
+        thumb.src = dataUrl;
+        gallery.appendChild(thumb);
+
+        const res = await window.Tesseract.recognize(canvas, 'tur+eng', {
+          tessedit_pageseg_mode: '6'
+        });
+        const text = res && res.data && res.data.text ? res.data.text : '';
+        const header = extractSheetHeader(text);
+        const rows = parseOcrText(text);
+        if (rows.length) {
+          sheetCounter += 1;
+          sheetInfo.set(sheetCounter, header);
+          rows.forEach(r => {
+            items.push({ sheetId: sheetCounter, paint: header.paint, ...r });
+            added += 1;
+          });
+        }
+      }
+
+      renderTopSheets();
+      renderTable();
+      if (added) {
+        status.textContent = `${files.length} görselden ${added} satır eklendi.`;
+        calculate();
+      } else {
+        status.textContent = 'Görselde okunabilir T.XXXX profil satırı bulunamadı. Tabloyu daha yakın ve net yükleyin.';
+      }
+    }
+
+    document.getElementById('imageFiles').addEventListener('change', e => processFiles(e.target.files));
+    document.getElementById('calcBtn').addEventListener('click', calculate);
+    document.getElementById('stockLength').addEventListener('change', calculate);
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      sheetCounter = 0;
+      sheetInfo.clear();
+      items = [];
+      document.getElementById('imageFiles').value = '';
+      document.getElementById('gallery').innerHTML = '';
+      document.getElementById('topSheets').innerHTML = '';
+      document.getElementById('status').style.display = 'none';
+      document.getElementById('cutsBody').innerHTML = '';
+      document.getElementById('summary').textContent = '';
+      document.getElementById('results').innerHTML = '';
+    });
+  </script>
+</body>
+</html>
