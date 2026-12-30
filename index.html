@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Profile OCR V4 - Sipariş</title>
 <script>
 (function () {
@@ -24,7 +27,7 @@ body{margin:0;padding:12px;background:#0f172a;color:#f1f5f9;font-family:Arial,sa
 main{max-width:950px;margin:auto}
 h2{text-align:center;color:#60a5fa;margin:0 0 12px}
 h3{margin:0 0 10px;color:#93c5fd;font-size:16px}
-.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:13px;margin-bottom:13px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:13px;margin-bottom:13px;overflow:hidden}
 button,.upload{border:0;border-radius:8px;padding:11px;color:white;font-weight:bold;background:#2563eb;cursor:pointer;text-align:center}
 button:disabled{opacity:.5}
 .upload{display:block;width:100%}
@@ -36,7 +39,7 @@ select,input[type=number],input[type=text]{width:100%;padding:8px;background:#0b
 .orange{background:#c2410c}
 .gray{background:#475569}
 .red{background:#b91c1c}
-#stage{height:65vh;min-height:300px;max-height:700px;background:#080d18;border:2px solid #475569;border-radius:9px;overflow:hidden;position:relative;touch-action:none}
+#stage{width:100%;height:70vh;min-height:280px;max-height:760px;background:#080d18;border:2px solid #475569;border-radius:9px;overflow:hidden;position:relative;touch-action:none}
 #canvas{width:100%;height:100%;display:block;touch-action:none}
 #status{color:#93c5fd;line-height:1.7;margin-top:10px}
 textarea{width:100%;min-height:160px;background:#0b1220;color:white;border:1px solid #475569;border-radius:8px;padding:10px;direction:ltr;text-align:left}
@@ -48,7 +51,7 @@ th,td{padding:8px;border-bottom:1px solid #475569;text-align:center;font-size:13
 th{color:#93c5fd}
 .badge{display:inline-block;padding:4px 8px;border-radius:6px;background:#2563eb;color:#fff;font-weight:bold;direction:ltr}
 .summary{color:#93c5fd;font-size:13px;margin-bottom:8px;line-height:1.6}
-#crop{max-width:100%;height:auto}
+#crop{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#080d18;border-radius:8px}
 </style>
 </head>
 <body>
@@ -384,6 +387,8 @@ document.getElementById('file').onchange=e=>{
   img=image;
   selection=null;
   zoom=1;
+  crop.width=0;
+  crop.height=0;
   raw.value='';
   parsedItems=[];
   renderRows();
@@ -405,27 +410,94 @@ function showCrop(){
  const h=Math.min(img.height-y,Math.ceil(selection.h));
  if(w<=0||h<=0)return;
 
- const targetW=2000;
- const scale=Math.max(1.5,Math.min(3.5,targetW/w));
- crop.width=Math.min(3200,Math.round(w*scale));
- crop.height=Math.min(3200,Math.round(h*scale));
-
- cctx.imageSmoothingEnabled=true;
- cctx.imageSmoothingQuality='high';
+ crop.width=w;
+ crop.height=h;
  cctx.fillStyle='#ffffff';
- cctx.fillRect(0,0,crop.width,crop.height);
- cctx.drawImage(img,x,y,w,h,0,0,crop.width,crop.height);
+ cctx.fillRect(0,0,w,h);
+ cctx.drawImage(img,x,y,w,h,0,0,w,h);
+}
 
- const imgData=cctx.getImageData(0,0,crop.width,crop.height);
+function softenLinesAndDarkenText(ctx2d,width,height){
+ const imgData=ctx2d.getImageData(0,0,width,height);
  const d=imgData.data;
- for(let i=0;i<d.length;i+=4){
-  const gray=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
-  const boosted=Math.max(0,Math.min(255,(gray-128)*1.25+138));
-  d[i]=boosted;
-  d[i+1]=boosted;
-  d[i+2]=boosted;
+ const total=width*height;
+ const gray=new Uint8Array(total);
+ const dark=new Uint8Array(total);
+ const isLine=new Uint8Array(total);
+
+ for(let i=0;i<total;i++){
+  const p=i*4;
+  const g=Math.round(0.299*d[p]+0.587*d[p+1]+0.114*d[p+2]);
+  gray[i]=g;
+  dark[i]=g<185?1:0;
  }
- cctx.putImageData(imgData,0,0);
+
+ const minH=Math.max(40,Math.floor(width*0.38));
+ for(let y=0;y<height;y++){
+  let run=0;
+  for(let x=0;x<=width;x++){
+   if(x<width&&dark[y*width+x]){
+    run+=1;
+   }else{
+    if(run>=minH){
+     for(let k=x-run;k<x;k++){
+      isLine[y*width+k]=1;
+     }
+    }
+    run=0;
+   }
+  }
+ }
+
+ const minV=Math.max(40,Math.floor(height*0.38));
+ for(let x=0;x<width;x++){
+  let run=0;
+  for(let y=0;y<=height;y++){
+   if(y<height&&dark[y*width+x]){
+    run+=1;
+   }else{
+    if(run>=minV){
+     for(let k=y-run;k<y;k++){
+      isLine[k*width+x]=1;
+     }
+    }
+    run=0;
+   }
+  }
+ }
+
+ for(let i=0;i<total;i++){
+  const p=i*4;
+  let outVal=255;
+  if(isLine[i]){
+   outVal=242;
+  }else if(gray[i]<145){
+   outVal=0;
+  }else if(gray[i]<190){
+   outVal=Math.round((gray[i]-145)*4.5);
+  }
+  d[p]=outVal;
+  d[p+1]=outVal;
+  d[p+2]=outVal;
+ }
+
+ ctx2d.putImageData(imgData,0,0);
+}
+
+function buildOcrCanvas(){
+ const ocrCanvas=document.createElement('canvas');
+ const scale=crop.width<1800?Math.min(2.5,1800/crop.width):1;
+ ocrCanvas.width=Math.min(3200,Math.round(crop.width*scale));
+ ocrCanvas.height=Math.min(3200,Math.round(crop.height*scale));
+ const octx=ocrCanvas.getContext('2d');
+ octx.imageSmoothingEnabled=true;
+ octx.imageSmoothingQuality='high';
+ octx.fillStyle='#ffffff';
+ octx.fillRect(0,0,ocrCanvas.width,ocrCanvas.height);
+ octx.drawImage(crop,0,0,crop.width,crop.height,0,0,ocrCanvas.width,ocrCanvas.height);
+
+ softenLinesAndDarkenText(octx,ocrCanvas.width,ocrCanvas.height);
+ return ocrCanvas;
 }
 
 function textFromWordCoords(data){
@@ -459,22 +531,30 @@ function textFromWordCoords(data){
   .join('\n');
 }
 
-function normalizeCode(text){
- let s=String(text||'').toUpperCase()
-  .replace(/[|]/g,'I')
-  .replace(/\s+/g,'')
-  .replace(/^[I17](\d{4})$/,'T.$1')
-  .replace(/^[I17]\.(\d{4})$/,'T.$1')
-  .replace(/^T[:\-.,]?(\d{4})$/,'T.$1');
- return /^T\.\d{4}$/.test(s)?s:'';
+function codesIn(line){
+ const s=String(line||'')
+  .toUpperCase()
+  .replace(/[|[\](){}/]/g,' ')
+  .replace(/(?<![A-Z])[TI17]\s*[.:,]?\s*(\d{4})\b/g,' T.$1 ');
+ const matches=s.match(/\bT\.\d{4}\b/g)||[];
+ return [...new Set(matches)];
 }
 
-function codesIn(line){
- const s=String(line||'').toUpperCase()
-  .replace(/[|[\]()]/g,' ')
-  .replace(/(?<![A-Z])[I17]\s*[.:,]?\s*(?=\d{4}\b)/g,'T.');
- const matches=s.match(/T\s*[.:,]?\s*\d{4}\b/g)||[];
- return [...new Set(matches.map(x=>normalizeCode(x)).filter(Boolean))];
+function extractNumbersFromBlock(blockText){
+ const withoutCodes=String(blockText||'')
+  .replace(/[|[\](){}/]/g,' ')
+  .replace(/\b[TI17]\s*[.:,]?\s*\d{4}\b/gi,' ')
+  .replace(/\b(\d)[.,](\d{3})\b/g,'$1$2');
+
+ const nums=[];
+ const re=/\b\d+(?:[.,]\d+)?\b/g;
+ let m;
+ while((m=re.exec(withoutCodes))!==null){
+  if(m[0].includes('.')||m[0].includes(','))continue;
+  const v=parseInt(m[0],10);
+  if(v>0&&v<=7000)nums.push(v);
+ }
+ return nums;
 }
 
 function buildRows(text){
@@ -482,41 +562,29 @@ function buildRows(text){
  const merged=new Map();
 
  for(let i=0;i<lines.length;i++){
-  let line=lines[i];
-  let codes=codesIn(line);
+  let block=lines[i];
+  let codes=codesIn(block);
   if(!codes.length)continue;
 
-  if(codes.includes('T.2357')){
-   while(i+1<lines.length){
-    const nextCodes=codesIn(lines[i+1]);
-    if(nextCodes.includes('T.2358')||nextCodes.includes('T.2367')){
-     line+=' '+lines[i+1];
-     codes=codesIn(line);
-     i+=1;
-    }else{
-     break;
-    }
+  if(codes.some(c=>c==='T.2357'||c==='T.2358'||c==='T.2367')){
+   let step=1;
+   while(i+step<lines.length&&step<=4){
+    const nextLine=lines[i+step];
+    const nextCodes=codesIn(nextLine);
+    const otherCode=nextCodes.some(c=>c!=='T.2357'&&c!=='T.2358'&&c!=='T.2367');
+    if(otherCode||/SÜRME\s+ORTA|SÜRME\s+KASA|SÜRME\s+ÇEKME/i.test(nextLine))break;
+    block+=' '+nextLine;
+    codes=codesIn(block);
+    step+=1;
    }
+   i+=step-1;
   }
 
   const hasTriple=['T.2357','T.2358','T.2367'].every(c=>codes.includes(c));
   const code=hasTriple?triple:(codes.length>=3?codes.slice(0,3).sort().join(' / '):codes[0]);
   const name=hasTriple?tripleName:(names[code]||'PROFİL');
 
-  const withoutCodes=line
-   .replace(/[|[\]()]/g,' ')
-   .replace(/\b[TI17]\s*[.:,]?\s*\d{4}\b/gi,' ')
-   .replace(/\b(\d)[.,](\d{3})\b/g,'$1$2');
-
-  const nums=[];
-  const re=/\b\d+(?:[.,]\d+)?\b/g;
-  let m;
-  while((m=re.exec(withoutCodes))!==null){
-   if(m[0].includes('.')||m[0].includes(','))continue;
-   const v=parseInt(m[0],10);
-   if(v>0&&v<=7000)nums.push(v);
-  }
-
+  const nums=extractNumbersFromBlock(block);
   const length=nums.length>=1?nums[0]:'';
   const qty=nums.length>=2?nums[1]:'';
   const key=code+'|'+length;
@@ -667,6 +735,7 @@ document.getElementById('extract').onclick=async()=>{
  btn.disabled=true;
  try{
   showCrop();
+  const ocrCanvas=buildOcrCanvas();
   status.textContent='جاري تجهيز محرك القراءة...';
   if(typeof Tesseract==='undefined'){
    throw Error('تعذر تحميل OCR. تحقق من الإنترنت.');
@@ -684,7 +753,7 @@ document.getElementById('extract').onclick=async()=>{
     preserve_interword_spaces:'1',
     user_defined_dpi:'300'
    });
-   const {data}=await worker.recognize(crop);
+   const {data}=await worker.recognize(ocrCanvas);
    const plain=(data&&data.text?data.text:'').trim();
    const fullText=plain.split('\n').length>=3?plain:textFromWordCoords(data);
    raw.value=fullText;
