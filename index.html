@@ -1,680 +1,729 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
-  <title>Alüminyum Profil Sipariş Planlayıcı</title>
-  <script>
-    (function () {
-      var s = document.createElement('script');
-      s.src = [
-        'https:/',
-        'cdn.' + 'jsdelivr' + '.net',
-        'npm',
-        'tesseract.js@5.1.1',
-        'dist',
-        'tesseract.min.js'
-      ].join('/');
-      document.head.appendChild(s);
-    })();
-  </script>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --surface: #0b1220;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --primary: #2563eb;
-      --success: #16a34a;
-      --danger: #dc2626;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 12px;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-    .wrap { max-width: 1100px; margin: 0 auto; }
-    h1 {
-      margin: 0 0 12px;
-      text-align: center;
-      font-size: 1.25rem;
-      color: #60a5fa;
-    }
-    h2 {
-      margin: 0 0 10px;
-      font-size: 1rem;
-      color: #93c5fd;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 6px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
-    }
-    .top-bar {
-      display: grid;
-      grid-template-columns: 1.3fr 0.7fr;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    label {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    select, input {
-      width: 100%;
-      padding: 9px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 0.9rem;
-      font-family: inherit;
-    }
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .btn, .file-btn {
-      display: block;
-      width: 100%;
-      text-align: center;
-      border: none;
-      border-radius: 8px;
-      padding: 11px 10px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #fff;
-      cursor: pointer;
-      margin: 0;
-    }
-    .blue { background: var(--primary); }
-    .green { background: var(--success); }
-    .red { background: var(--danger); }
-    .status {
-      display: none;
-      margin-top: 10px;
-      padding: 9px 10px;
-      border-radius: 8px;
-      background: #172554;
-      border: 1px solid #3b82f6;
-      color: #dbeafe;
-      font-size: 0.85rem;
-      line-height: 1.45;
-    }
-    .scroll-box {
-      width: 100%;
-      overflow-x: auto;
-      overflow-y: auto;
-      max-height: 360px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--surface);
-    }
-    table {
-      width: 100%;
-      min-width: 640px;
-      border-collapse: collapse;
-    }
-    th, td {
-      padding: 7px 6px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      white-space: nowrap;
-      font-size: 0.84rem;
-    }
-    th { color: var(--muted); font-size: 0.78rem; }
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 6px;
-      color: #fff;
-      font-weight: 700;
-      font-size: 0.78rem;
-    }
-    .summary {
-      font-size: 0.88rem;
-      color: #93c5fd;
-      margin-bottom: 10px;
-      line-height: 1.6;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Profile OCR V4 - Sipariş</title>
+<script>
+(function () {
+  var s = document.createElement('script');
+  s.src = [
+    'https:/',
+    'cdn.' + 'jsdelivr' + '.net',
+    'npm',
+    'tesseract.js@5.1.1',
+    'dist',
+    'tesseract.min.js'
+  ].join('/');
+  document.head.appendChild(s);
+})();
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:#0f172a;color:#f1f5f9;font-family:Arial,sans-serif}
+main{max-width:950px;margin:auto}
+h2{text-align:center;color:#60a5fa;margin:0 0 12px}
+h3{margin:0 0 10px;color:#93c5fd;font-size:16px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:13px;margin-bottom:13px}
+button,.upload{border:0;border-radius:8px;padding:11px;color:white;font-weight:bold;background:#2563eb;cursor:pointer;text-align:center}
+button:disabled{opacity:.5}
+.upload{display:block;width:100%}
+input[type=file]{display:none}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}
+.settings{display:grid;grid-template-columns:1.4fr .6fr;gap:8px;margin-bottom:10px}
+select,input[type=number],input[type=text]{width:100%;padding:8px;background:#0b1220;color:white;border:1px solid #475569;border-radius:6px}
+.green{background:#15803d}
+.orange{background:#c2410c}
+.gray{background:#475569}
+.red{background:#b91c1c}
+#stage{height:65vh;min-height:300px;max-height:700px;background:#080d18;border:2px solid #475569;border-radius:9px;overflow:hidden;position:relative;touch-action:none}
+#canvas{width:100%;height:100%;display:block;touch-action:none}
+#status{color:#93c5fd;line-height:1.7;margin-top:10px}
+textarea{width:100%;min-height:160px;background:#0b1220;color:white;border:1px solid #475569;border-radius:8px;padding:10px;direction:ltr;text-align:left}
+label{display:block;color:#cbd5e1;margin:0 0 5px;font-size:13px}
+small{color:#94a3b8;line-height:1.7;display:block;margin-top:6px}
+.scroll{overflow:auto}
+table{width:100%;min-width:600px;border-collapse:collapse}
+th,td{padding:8px;border-bottom:1px solid #475569;text-align:center;font-size:13px}
+th{color:#93c5fd}
+.badge{display:inline-block;padding:4px 8px;border-radius:6px;background:#2563eb;color:#fff;font-weight:bold;direction:ltr}
+.summary{color:#93c5fd;font-size:13px;margin-bottom:8px;line-height:1.6}
+#crop{max-width:100%;height:auto}
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>Alüminyum Profil Sipariş Planlayıcı</h1>
+<main>
+<h2>قارئ البروفيلات والطلبيات – V4</h2>
 
-    <div class="card">
-      <div class="top-bar">
-        <div>
-          <label for="stockLength">Profil Boyu (cm)</label>
-          <select id="stockLength">
-            <option value="auto">Otomatik (700 / 650 / 600)</option>
-            <option value="7000">700 cm (7 m)</option>
-            <option value="6500">650 cm (6.5 m)</option>
-            <option value="6000">600 cm (6 m)</option>
-          </select>
-        </div>
-        <div>
-          <label for="bladeThickness">Testere (mm)</label>
-          <input type="number" id="bladeThickness" value="4" min="0" />
-        </div>
-      </div>
-
-      <label class="file-btn blue" for="inputFiles">Görsel Seç (Çoklu)</label>
-      <input type="file" id="inputFiles" accept="image/*" multiple hidden />
-
-      <div class="btn-row">
-        <button type="button" class="btn green" id="calcBtn">Hesapla</button>
-        <button type="button" class="btn red" id="clearBtn">Verileri Temizle</button>
-      </div>
-
-      <div class="status" id="status"></div>
-    </div>
-
-    <div class="card">
-      <h2>1. Sipariş Özeti</h2>
-      <div class="summary" id="orderSummary"></div>
-      <div class="scroll-box">
-        <table>
-          <thead>
-            <tr>
-              <th>Profil Kodu</th>
-              <th>Profil Adı</th>
-              <th>Gereken Boy (Ölçü × Adet)</th>
-            </tr>
-          </thead>
-          <tbody id="orderBody"></tbody>
-        </table>
-      </div>
-      <button type="button" class="btn blue" id="copyOrderBtn" style="margin-top:10px;">Sipariş Özetini Kopyala</button>
-    </div>
-
-    <div class="card">
-      <h2>2. Okunan ve Birleştirilen Satırlar</h2>
-      <div class="scroll-box">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Profil Kodu</th>
-              <th>Profil Adı</th>
-              <th>Ölçü (mm)</th>
-              <th>Adet</th>
-              <th>Sil</th>
-            </tr>
-          </thead>
-          <tbody id="cutsBody"></tbody>
-        </table>
-      </div>
-    </div>
+<div class="card">
+<div class="settings">
+  <div>
+    <label for="stockLength">طول القضيب القياسي (cm)</label>
+    <select id="stockLength">
+      <option value="auto">Otomatik (700 / 650 / 600)</option>
+      <option value="7000">700 cm (7 m)</option>
+      <option value="6500">650 cm (6.5 m)</option>
+      <option value="6000">600 cm (6 m)</option>
+    </select>
   </div>
+  <div>
+    <label for="blade">المنشار (mm)</label>
+    <input id="blade" type="number" value="4" min="0">
+  </div>
+</div>
 
-  <script>
-    const sheetColors = [
-      '#2563eb', '#16a34a', '#ea580c', '#7c3aed', '#0d9488',
-      '#db2777', '#ca8a04', '#0284c7', '#4f46e5', '#059669'
-    ];
+<label class="upload" for="file">اختيار صورة جديدة</label>
+<input id="file" type="file" accept="image/*">
 
-    const tripleCode = 'T.2357 / T.2358 / T.2367';
-    const tripleName = 'TEK TARAFLI TUTAMAK / ÇİFT TARAFLI TUTAMAK / SÜRME İSPANYOLET PROFİLİ';
+<div class="controls">
+<button id="pan" class="green">تحريك</button>
+<button id="select" class="orange">تحديد</button>
+<button id="fit" class="gray">ملاءمة الصورة</button>
+</div>
 
-    const profileNames = {
-      'T.2351': '3 KANALLI ÜST KASA',
-      'T.2352': '3 KANALLI ALT KASA',
-      'T.2353': '3 KANALLI YAN KASA',
-      'T.2354': 'YAN KASA İÇ PROFİLİ',
-      'T.2355': 'CAM BAZASI',
-      'T.2356': 'ÇEKME BAZA PROFİLİ',
-      'T.2357': 'TEK TARAFLI TUTAMAK',
-      'T.2358': 'ÇİFT TARAFLI TUTAMAK',
-      'T.2359': 'ORTA BİRLEŞİM PROFİLİ',
-      'T.2360': 'KÖŞE DÖNÜŞ PROFİLİ',
-      'T.2361': '4 KANALLI ÜST KASA',
-      'T.2362': '4 KANALLI ALT KASA',
-      'T.2363': '4 KANALLI YAN KASA',
-      'T.2365': '3 KANALLI EŞİKSİZ ALT KASA',
-      'T.2366': '4 KANALLI EŞİKSİZ ALT KASA',
-      'T.2367': 'SÜRME İSPANYOLET PROFİLİ',
-      [tripleCode]: tripleName
-    };
+<div class="controls">
+<button id="plus">＋ تكبير</button>
+<button id="minus">－ تصغير</button>
+<button id="clear" class="red">إلغاء التحديد</button>
+</div>
 
-    let sheetCounter = 0;
-    let items = [];
-    let lastOrderText = '';
+<small>
+وضع التحريك: اسحب الصورة بإصبعك.
+وضع التحديد: اسحب مستطيلاً حول جدول البروفيلات.
+يمكنك التكبير قبل التحديد.
+</small>
 
-    const sheetColor = id => sheetColors[(id - 1) % sheetColors.length];
+<div id="stage">
+<canvas id="canvas"></canvas>
+</div>
 
-    function ensureTesseractLoaded() {
-      if (typeof window.Tesseract !== 'undefined') {
-        return Promise.resolve(true);
-      }
-      return new Promise(resolve => {
-        const s = document.createElement('script');
-        s.src = [
-          'https:/',
-          'unpkg' + '.com',
-          'tesseract.js@5.1.1',
-          'dist',
-          'tesseract.min.js'
-        ].join('/');
-        const timer = setTimeout(() => resolve(typeof window.Tesseract !== 'undefined'), 12000);
-        s.onload = () => {
-          clearTimeout(timer);
-          resolve(typeof window.Tesseract !== 'undefined');
-        };
-        s.onerror = () => {
-          clearTimeout(timer);
-          resolve(false);
-        };
-        document.head.appendChild(s);
-      });
+<div id="status">اختر صورة للبدء.</div>
+
+<button id="extract" class="green" style="width:100%;margin-top:10px">
+استخراج النص من المنطقة المحددة
+</button>
+</div>
+
+<div class="card">
+<h3>معاينة المنطقة المحددة</h3>
+<canvas id="crop"></canvas>
+</div>
+
+<div class="card">
+<h3>النص الخام المستخرج</h3>
+<textarea id="raw" placeholder="النص المستخرج سيظهر هنا"></textarea>
+<div class="controls" style="grid-template-columns:1fr 1fr">
+  <button id="reparse" class="orange">إعادة فرز النص</button>
+  <button id="copy">نسخ النص</button>
+</div>
+</div>
+
+<div class="card">
+<h3>نتائج البروفيلات المدمجة (مع إمكانية التعديل)</h3>
+<div class="scroll">
+<table>
+<thead>
+<tr>
+<th>CODE</th>
+<th>NAME</th>
+<th>LENGTH_MM</th>
+<th>QTY</th>
+<th>حذف</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<small>تُجمع الصفوف المتطابقة في الكود والمقاس تلقائياً، ويمكنك تعديل أي قيمة وسيتحدّث جدول الطلبية فوراً.</small>
+</div>
+
+<div class="card">
+<h3>ملخص الطلبية (Sipariş Özeti)</h3>
+<div id="orderSummary" class="summary"></div>
+<div class="scroll">
+<table>
+<thead>
+<tr>
+<th>CODE</th>
+<th>NAME</th>
+<th>الكمية المطلوبة</th>
+</tr>
+</thead>
+<tbody id="orderRows"></tbody>
+</table>
+</div>
+<button id="copyOrder" class="green" style="width:100%;margin-top:9px">نسخ ملخص الطلبية</button>
+</div>
+</main>
+
+<script>
+const names={
+'T.2351':'3 KANALLI ÜST KASA',
+'T.2352':'3 KANALLI ALT KASA',
+'T.2353':'3 KANALLI YAN KASA',
+'T.2354':'YAN KASA İÇ PROFİLİ',
+'T.2355':'CAM BAZASI',
+'T.2356':'ÇEKME BAZA PROFİLİ',
+'T.2357':'TEK TARAFLI TUTAMAK',
+'T.2358':'ÇİFT TARAFLI TUTAMAK',
+'T.2359':'ORTA BİRLEŞİM PROFİLİ',
+'T.2360':'KÖŞE DÖNÜŞ PROFİLİ',
+'T.2361':'4 KANALLI ÜST KASA',
+'T.2362':'4 KANALLI ALT KASA',
+'T.2363':'4 KANALLI YAN KASA',
+'T.2365':'3 KANALLI EŞİKSİZ ALT KASA',
+'T.2366':'4 KANALLI EŞİKSİZ ALT KASA',
+'T.2367':'SÜRME İSPANYOLET PROFİLİ'
+};
+
+const triple='T.2357 / T.2358 / T.2367';
+const tripleName=names['T.2357']+' / '+names['T.2358']+' / '+names['T.2367'];
+
+const stage=document.getElementById('stage');
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+const crop=document.getElementById('crop');
+const cctx=crop.getContext('2d');
+const status=document.getElementById('status');
+const raw=document.getElementById('raw');
+
+let img=null;
+let mode='pan';
+let zoom=1;
+let offsetX=0,offsetY=0;
+let selection=null;
+let dragging=false;
+let start=null;
+let last=null;
+let worker=null;
+let parsedItems=[];
+let lastOrderText='';
+
+function resize(){
+ const r=stage.getBoundingClientRect();
+ const dpr=window.devicePixelRatio||1;
+ canvas.width=Math.round(r.width*dpr);
+ canvas.height=Math.round(r.height*dpr);
+ canvas.style.width=r.width+'px';
+ canvas.style.height=r.height+'px';
+ draw();
+}
+
+function baseScale(){
+ if(!img)return 1;
+ const r=stage.getBoundingClientRect();
+ return Math.min(r.width/img.width,r.height/img.height);
+}
+
+function dimensions(){
+ const s=baseScale()*zoom;
+ return {s,w:img.width*s,h:img.height*s};
+}
+
+function clamp(){
+ if(!img)return;
+ const d=dimensions();
+ const r=stage.getBoundingClientRect();
+ if(d.w<=r.width)offsetX=(r.width-d.w)/2;
+ else offsetX=Math.min(0,Math.max(r.width-d.w,offsetX));
+ if(d.h<=r.height)offsetY=(r.height-d.h)/2;
+ else offsetY=Math.min(0,Math.max(r.height-d.h,offsetY));
+}
+
+function draw(){
+ if(!img){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  return;
+ }
+ const dpr=window.devicePixelRatio||1;
+ const d=dimensions();
+ clamp();
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ const r=stage.getBoundingClientRect();
+ ctx.clearRect(0,0,r.width,r.height);
+ ctx.fillStyle='#080d18';
+ ctx.fillRect(0,0,r.width,r.height);
+ ctx.drawImage(img,offsetX,offsetY,d.w,d.h);
+
+ if(selection){
+  const x=offsetX+selection.x*d.s;
+  const y=offsetY+selection.y*d.s;
+  const w=selection.w*d.s;
+  const h=selection.h*d.s;
+  ctx.fillStyle='rgba(34,197,94,.16)';
+  ctx.fillRect(x,y,w,h);
+  ctx.strokeStyle='#22c55e';
+  ctx.lineWidth=2;
+  ctx.strokeRect(x,y,w,h);
+  ctx.fillStyle='#22c55e';
+  ctx.font='bold 13px Arial';
+  ctx.fillText('منطقة القراءة',Math.max(4,x+5),Math.max(15,y+18));
+ }
+}
+
+function screenPoint(e){
+ const r=stage.getBoundingClientRect();
+ return {x:e.clientX-r.left,y:e.clientY-r.top};
+}
+
+function imagePoint(p){
+ const d=dimensions();
+ return {
+  x:(p.x-offsetX)/d.s,
+  y:(p.y-offsetY)/d.s
+ };
+}
+
+function setMode(m){
+ mode=m;
+ document.getElementById('pan').className=m==='pan'?'green':'gray';
+ document.getElementById('select').className=m==='select'?'orange':'gray';
+ status.textContent=m==='pan'?
+ 'وضع التحريك: اسحب الصورة للأعلى أو للأسفل.':
+ 'وضع التحديد: اسحب مستطيلاً حول جدول البروفيلات.';
+}
+
+document.getElementById('pan').onclick=()=>setMode('pan');
+document.getElementById('select').onclick=()=>setMode('select');
+
+canvas.addEventListener('pointerdown',e=>{
+ if(!img)return;
+ e.preventDefault();
+ canvas.setPointerCapture(e.pointerId);
+ const p=screenPoint(e);
+ last=p;
+ if(mode==='pan'){
+  dragging=true;
+ }else{
+  start=imagePoint(p);
+  selection={x:start.x,y:start.y,w:0,h:0};
+  dragging=true;
+  draw();
+ }
+});
+
+canvas.addEventListener('pointermove',e=>{
+ if(!dragging)return;
+ e.preventDefault();
+ const p=screenPoint(e);
+ if(mode==='pan'){
+  offsetX+=p.x-last.x;
+  offsetY+=p.y-last.y;
+  last=p;
+  clamp();
+ }else{
+  const q=imagePoint(p);
+  const x=Math.max(0,Math.min(img.width,Math.min(start.x,q.x)));
+  const y=Math.max(0,Math.min(img.height,Math.min(start.y,q.y)));
+  const right=Math.max(0,Math.min(img.width,Math.max(start.x,q.x)));
+  const bottom=Math.max(0,Math.min(img.height,Math.max(start.y,q.y)));
+  selection={x,y,w:right-x,h:bottom-y};
+ }
+ draw();
+});
+
+function stopDrag(){
+ if(!dragging)return;
+ dragging=false;
+ if(mode==='select'&&selection){
+  if(selection.w<15||selection.h<15){
+   selection=null;
+   status.textContent='التحديد صغير جداً. حاول مرة أخرى.';
+  }else{
+   showCrop();
+   status.textContent='تم التحديد. اضغط زر استخراج النص من المنطقة المحددة.';
+  }
+ }
+ draw();
+}
+canvas.addEventListener('pointerup',stopDrag);
+canvas.addEventListener('pointercancel',stopDrag);
+
+function zoomAt(factor){
+ if(!img)return;
+ const r=stage.getBoundingClientRect();
+ const center={x:r.width/2,y:r.height/2};
+ const before=imagePoint(center);
+ zoom=Math.max(.15,Math.min(8,zoom*factor));
+ const d=dimensions();
+ offsetX=center.x-before.x*d.s;
+ offsetY=center.y-before.y*d.s;
+ clamp();
+ draw();
+}
+
+document.getElementById('plus').onclick=()=>zoomAt(1.25);
+document.getElementById('minus').onclick=()=>zoomAt(.8);
+
+function fit(){
+ if(!img)return;
+ zoom=1;
+ const d=dimensions();
+ const r=stage.getBoundingClientRect();
+ offsetX=(r.width-d.w)/2;
+ offsetY=(r.height-d.h)/2;
+ draw();
+}
+
+document.getElementById('fit').onclick=fit;
+
+document.getElementById('clear').onclick=()=>{
+ selection=null;
+ crop.width=0;
+ crop.height=0;
+ draw();
+ status.textContent='تم إلغاء التحديد.';
+};
+
+document.getElementById('file').onchange=e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ const url=URL.createObjectURL(file);
+ const image=new Image();
+ image.onload=()=>{
+  img=image;
+  selection=null;
+  zoom=1;
+  raw.value='';
+  parsedItems=[];
+  renderRows();
+  renderOrder();
+  resize();
+  fit();
+  URL.revokeObjectURL(url);
+  status.textContent='الصورة جاهزة. انتقل إلى وضع التحديد واسحب مستطيلاً حول الجدول.';
+ };
+ image.onerror=()=>status.textContent='تعذر فتح الصورة.';
+ image.src=url;
+};
+
+function showCrop(){
+ if(!selection||!img)return;
+ const x=Math.max(0,Math.floor(selection.x));
+ const y=Math.max(0,Math.floor(selection.y));
+ const w=Math.min(img.width-x,Math.ceil(selection.w));
+ const h=Math.min(img.height-y,Math.ceil(selection.h));
+ if(w<=0||h<=0)return;
+
+ const targetW=2000;
+ const scale=Math.max(1.5,Math.min(3.5,targetW/w));
+ crop.width=Math.min(3200,Math.round(w*scale));
+ crop.height=Math.min(3200,Math.round(h*scale));
+
+ cctx.imageSmoothingEnabled=true;
+ cctx.imageSmoothingQuality='high';
+ cctx.fillStyle='#ffffff';
+ cctx.fillRect(0,0,crop.width,crop.height);
+ cctx.drawImage(img,x,y,w,h,0,0,crop.width,crop.height);
+
+ const imgData=cctx.getImageData(0,0,crop.width,crop.height);
+ const d=imgData.data;
+ for(let i=0;i<d.length;i+=4){
+  const gray=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+  const boosted=Math.max(0,Math.min(255,(gray-128)*1.25+138));
+  d[i]=boosted;
+  d[i+1]=boosted;
+  d[i+2]=boosted;
+ }
+ cctx.putImageData(imgData,0,0);
+}
+
+function textFromWordCoords(data){
+ const words=data&&Array.isArray(data.words)?data.words:[];
+ if(!words.length)return (data&&data.text)||'';
+
+ const sorted=words
+  .filter(w=>w&&w.text&&w.text.trim()&&w.bbox)
+  .map(w=>({
+   text:w.text.trim(),
+   x0:w.bbox.x0,
+   yc:(w.bbox.y0+w.bbox.y1)/2,
+   h:Math.max(8,w.bbox.y1-w.bbox.y0)
+  }))
+  .sort((a,b)=>a.yc-b.yc);
+
+ const lines=[];
+ sorted.forEach(w=>{
+  const tol=Math.max(10,w.h*0.6);
+  const row=lines.find(r=>Math.abs(r.yc-w.yc)<=tol);
+  if(row){
+   row.items.push(w);
+   row.yc=(row.yc+w.yc)/2;
+  }else{
+   lines.push({yc:w.yc,items:[w]});
+  }
+ });
+
+ return lines
+  .map(r=>r.items.sort((a,b)=>a.x0-b.x0).map(item=>item.text).join(' '))
+  .join('\n');
+}
+
+function normalizeCode(text){
+ let s=String(text||'').toUpperCase()
+  .replace(/[|]/g,'I')
+  .replace(/\s+/g,'')
+  .replace(/^[I17](\d{4})$/,'T.$1')
+  .replace(/^[I17]\.(\d{4})$/,'T.$1')
+  .replace(/^T[:\-.,]?(\d{4})$/,'T.$1');
+ return /^T\.\d{4}$/.test(s)?s:'';
+}
+
+function codesIn(line){
+ const s=String(line||'').toUpperCase()
+  .replace(/[|[\]()]/g,' ')
+  .replace(/(?<![A-Z])[I17]\s*[.:,]?\s*(?=\d{4}\b)/g,'T.');
+ const matches=s.match(/T\s*[.:,]?\s*\d{4}\b/g)||[];
+ return [...new Set(matches.map(x=>normalizeCode(x)).filter(Boolean))];
+}
+
+function buildRows(text){
+ const lines=String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const merged=new Map();
+
+ for(let i=0;i<lines.length;i++){
+  let line=lines[i];
+  let codes=codesIn(line);
+  if(!codes.length)continue;
+
+  if(codes.includes('T.2357')){
+   while(i+1<lines.length){
+    const nextCodes=codesIn(lines[i+1]);
+    if(nextCodes.includes('T.2358')||nextCodes.includes('T.2367')){
+     line+=' '+lines[i+1];
+     codes=codesIn(line);
+     i+=1;
+    }else{
+     break;
     }
+   }
+  }
 
-    function extractCodesFromText(raw) {
-      const cleaned = String(raw || '')
-        .toUpperCase()
-        .replace(/[|[\](){}_—–]/g, ' ')
-        .replace(/(?:^|[\s,;:/])[T7I1]\s*[.,:;]?\s*(\d{4})\b/g, ' T.$1 ');
-      const unique = [];
-      const matches = cleaned.match(/\bT\.\d{4}\b/g) || [];
-      matches.forEach(m => {
-        if (!unique.includes(m)) unique.push(m);
-      });
-      return unique;
+  const hasTriple=['T.2357','T.2358','T.2367'].every(c=>codes.includes(c));
+  const code=hasTriple?triple:(codes.length>=3?codes.slice(0,3).sort().join(' / '):codes[0]);
+  const name=hasTriple?tripleName:(names[code]||'PROFİL');
+
+  const withoutCodes=line
+   .replace(/[|[\]()]/g,' ')
+   .replace(/\b[TI17]\s*[.:,]?\s*\d{4}\b/gi,' ')
+   .replace(/\b(\d)[.,](\d{3})\b/g,'$1$2');
+
+  const nums=[];
+  const re=/\b\d+(?:[.,]\d+)?\b/g;
+  let m;
+  while((m=re.exec(withoutCodes))!==null){
+   if(m[0].includes('.')||m[0].includes(','))continue;
+   const v=parseInt(m[0],10);
+   if(v>0&&v<=7000)nums.push(v);
+  }
+
+  const length=nums.length>=1?nums[0]:'';
+  const qty=nums.length>=2?nums[1]:'';
+  const key=code+'|'+length;
+
+  if(length!==''&&qty!==''&&merged.has(key)){
+   merged.get(key).qty=Number(merged.get(key).qty)+Number(qty);
+  }else{
+   merged.set(key+'|'+(length===''?i:'ok'),{code,name,length,qty});
+  }
+ }
+
+ parsedItems=Array.from(merged.values());
+ renderRows();
+ renderOrder();
+}
+
+function renderRows(){
+ const tbody=document.getElementById('rows');
+ tbody.innerHTML='';
+ parsedItems.forEach((it,idx)=>{
+  const tr=document.createElement('tr');
+  tr.innerHTML=
+   '<td dir="ltr">'+it.code+'</td>'+
+   '<td dir="ltr">'+it.name+'</td>'+
+   '<td><input type="number" value="'+it.length+'" data-i="'+idx+'" data-f="length"></td>'+
+   '<td><input type="number" value="'+it.qty+'" data-i="'+idx+'" data-f="qty"></td>'+
+   '<td><button type="button" class="red" data-del="'+idx+'" style="padding:6px 10px">X</button></td>';
+  tbody.appendChild(tr);
+ });
+ tbody.querySelectorAll('input').forEach(inp=>{
+  inp.onchange=()=>{
+   const i=Number(inp.dataset.i);
+   const f=inp.dataset.f;
+   parsedItems[i][f]=inp.value===''?'':Number(inp.value);
+   renderOrder();
+  };
+ });
+ tbody.querySelectorAll('[data-del]').forEach(btn=>{
+  btn.onclick=()=>{
+   parsedItems.splice(Number(btn.dataset.del),1);
+   renderRows();
+   renderOrder();
+  };
+ });
+}
+
+function pack(pieces,stockLen,blade){
+ const sorted=[...pieces].sort((a,b)=>b-a);
+ const bars=[];
+ sorted.forEach(len=>{
+  if(len>stockLen)return;
+  let placed=false;
+  for(let i=0;i<bars.length;i++){
+   const used=bars[i].reduce((s,x)=>s+x+blade,0);
+   if(used+len<=stockLen){
+    bars[i].push(len);
+    placed=true;
+    break;
+   }
+  }
+  if(!placed)bars.push([len]);
+ });
+ const waste=bars.reduce((tot,b)=>{
+  const sum=b.reduce((s,x)=>s+x,0);
+  const loss=Math.max(0,b.length-1)*blade;
+  return tot+Math.max(0,stockLen-sum-loss);
+ },0);
+ return {bars,waste};
+}
+
+function chooseStock(pieces,mode,blade){
+ const maxLen=Math.max(...pieces);
+ if(mode!=='auto'){
+  const fixed=Number(mode);
+  return {stockLen:fixed,...pack(pieces,fixed,blade)};
+ }
+ const list=[6000,6500,7000].filter(x=>x>=maxLen);
+ if(!list.length)return {stockLen:7000,bars:[],waste:0};
+ let best=null;
+ list.forEach(len=>{
+  const res=pack(pieces,len,blade);
+  if(!best||res.waste<best.waste||(res.waste===best.waste&&res.bars.length<best.bars.length)){
+   best={stockLen:len,...res};
+  }
+ });
+ return best;
+}
+
+function renderOrder(){
+ const orderRows=document.getElementById('orderRows');
+ const summary=document.getElementById('orderSummary');
+ orderRows.innerHTML='';
+ lastOrderText='';
+
+ const mode=document.getElementById('stockLength').value;
+ const blade=Math.max(0,Number(document.getElementById('blade').value)||0);
+ const groups=new Map();
+
+ parsedItems.forEach(it=>{
+  const len=Number(it.length);
+  const qty=Number(it.qty);
+  if(!it.code||!(len>0)||!(qty>0))return;
+  if(!groups.has(it.code))groups.set(it.code,{code:it.code,name:it.name,pieces:[]});
+  for(let q=0;q<qty;q++)groups.get(it.code).pieces.push(len);
+ });
+
+ if(!groups.size){
+  summary.textContent='';
+  return;
+ }
+
+ const totals=new Map();
+ const lines=[];
+ let totalBars=0;
+
+ groups.forEach(g=>{
+  const best=chooseStock(g.pieces,mode,blade);
+  const cnt=best.bars.length;
+  const cm=best.stockLen/10;
+  totalBars+=cnt;
+  totals.set(cm,(totals.get(cm)||0)+cnt);
+
+  const tr=document.createElement('tr');
+  tr.innerHTML=
+   '<td dir="ltr"><strong>'+g.code+'</strong></td>'+
+   '<td dir="ltr">'+g.name+'</td>'+
+   '<td><span class="badge">'+cm+' cm × '+cnt+' Boy</span></td>';
+  orderRows.appendChild(tr);
+  lines.push(g.code+' | '+g.name+' | '+cm+' cm × '+cnt+' Boy');
+ });
+
+ const breakdown=Array.from(totals.entries())
+  .sort((a,b)=>b[0]-a[0])
+  .map(([cm,cnt])=>cm+' cm: '+cnt+' Boy')
+  .join(' | ');
+ const modeLabel=mode==='auto'?'Otomatik (700 / 650 / 600 cm)':(Number(mode)/10)+' cm';
+ const head='Mod: '+modeLabel+' | '+breakdown+' | Toplam: '+totalBars+' Boy';
+ summary.textContent=head;
+ lastOrderText=[head,...lines].join('\n');
+}
+
+document.getElementById('extract').onclick=async()=>{
+ if(!img||!selection||selection.w<10||selection.h<10){
+  status.textContent='اختر صورة وحدد المنطقة أولاً.';
+  return;
+ }
+ const btn=document.getElementById('extract');
+ btn.disabled=true;
+ try{
+  showCrop();
+  status.textContent='جاري تجهيز محرك القراءة...';
+  if(typeof Tesseract==='undefined'){
+   throw Error('تعذر تحميل OCR. تحقق من الإنترنت.');
+  }
+  worker=await Tesseract.createWorker('tur',1,{
+   logger:m=>{
+    if(m.status==='recognizing text'){
+     status.textContent='استخراج النص: '+Math.round(m.progress*100)+'%';
     }
+   }
+  });
+  try{
+   await worker.setParameters({
+    tessedit_pageseg_mode:'6',
+    preserve_interword_spaces:'1',
+    user_defined_dpi:'300'
+   });
+   const {data}=await worker.recognize(crop);
+   const plain=(data&&data.text?data.text:'').trim();
+   const fullText=plain.split('\n').length>=3?plain:textFromWordCoords(data);
+   raw.value=fullText;
+   buildRows(fullText);
+   status.textContent='اكتمل الاستخراج الكامل ودمج المكرّر وحساب الطلبية.';
+  }finally{
+   await worker.terminate();
+   worker=null;
+  }
+ }catch(e){
+  status.textContent='حدث خطأ: '+e.message;
+ }finally{
+  btn.disabled=false;
+ }
+};
 
-    function normalizeCode(raw) {
-      const codes = extractCodesFromText(raw);
-      if (!codes.length) {
-        const digitsOnly = String(raw || '').match(/^\s*(\d{4})\s*$/);
-        return digitsOnly ? `T.${digitsOnly[1]}` : '';
-      }
-      const hasAllThree =
-        codes.includes('T.2357') &&
-        codes.includes('T.2358') &&
-        codes.includes('T.2367');
-      if (hasAllThree) return tripleCode;
-      if (codes.length >= 3) {
-        return codes.slice(0, 3).sort().join(' / ');
-      }
-      return codes[0];
-    }
+document.getElementById('reparse').onclick=()=>buildRows(raw.value);
+document.getElementById('stockLength').onchange=renderOrder;
+document.getElementById('blade').onchange=renderOrder;
 
-    function resolveProfileName(code) {
-      if (profileNames[code]) return profileNames[code];
-      if (code.includes(' / ')) {
-        const parts = code.split(' / ').map(c => profileNames[c]).filter(Boolean);
-        if (parts.length) return parts.join(' / ');
-      }
-      return 'PROFİL';
-    }
+document.getElementById('copy').onclick=async()=>{
+ if(!raw.value)return;
+ try{
+  await navigator.clipboard.writeText(raw.value);
+  status.textContent='تم نسخ النص الخام.';
+ }catch(e){status.textContent='تعذر النسخ. تحقق من صلاحية الحافظة.';}
+};
 
-    function combineColumnsAndMerge(colB_codes, colF_lengths, colG_qtys) {
-      const rowCount = Math.min(colB_codes.length, colF_lengths.length, colG_qtys.length);
-      const merged = new Map();
+document.getElementById('copyOrder').onclick=async()=>{
+ if(!lastOrderText)return;
+ try{
+  await navigator.clipboard.writeText(lastOrderText);
+  status.textContent='تم نسخ ملخص الطلبية.';
+ }catch(e){status.textContent='تعذر النسخ. تحقق من صلاحية الحافظة.';}
+};
 
-      for (let i = 0; i < rowCount; i++) {
-        const code = normalizeCode(colB_codes[i]);
-        const length = parseInt(colF_lengths[i], 10);
-        const qty = parseInt(colG_qtys[i], 10);
-        if (!code || !code.startsWith('T.') || !(length > 0) || !(qty > 0)) continue;
-
-        const key = `${code}|${length}`;
-        if (!merged.has(key)) {
-          merged.set(key, {
-            code,
-            name: resolveProfileName(code),
-            length,
-            qty: 0
-          });
-        }
-        merged.get(key).qty += qty;
-      }
-
-      return Array.from(merged.values());
-    }
-
-    function loadWhiteSheetBounds(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = reject;
-        reader.onload = e => {
-          const img = new Image();
-          img.onerror = reject;
-          img.onload = () => {
-            const tmp = document.createElement('canvas');
-            tmp.width = img.width;
-            tmp.height = img.height;
-            const ctx = tmp.getContext('2d');
-            ctx.drawImage(img, 0, 0);
-            const data = ctx.getImageData(0, 0, tmp.width, tmp.height).data;
-
-            // تحديد حدود ورقة Excel البيضاء وتجاهل الأشرطة الداكنة في الأعلى والأسفل
-            let minX = tmp.width;
-            let minY = tmp.height;
-            let maxX = 0;
-            let maxY = 0;
-            for (let y = Math.round(tmp.height * 0.14); y < Math.round(tmp.height * 0.86); y += 4) {
-              for (let x = 0; x < tmp.width; x += 4) {
-                const i = (y * tmp.width + x) * 4;
-                const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-                if (lum > 185) {
-                  if (x < minX) minX = x;
-                  if (x > maxX) maxX = x;
-                  if (y < minY) minY = y;
-                  if (y > maxY) maxY = y;
-                }
-              }
-            }
-            if (maxX <= minX || maxY <= minY) {
-              minX = 0;
-              minY = 0;
-              maxX = tmp.width;
-              maxY = tmp.height;
-            }
-            resolve({ img, x: minX, y: minY, w: maxX - minX, h: maxY - minY });
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function sliceColumnCanvas(sheet, xStartRatio, xEndRatio, yStartRatio, yEndRatio) {
-      const sx = sheet.x + Math.round(sheet.w * xStartRatio);
-      const sy = sheet.y + Math.round(sheet.h * yStartRatio);
-      const sw = Math.max(12, Math.round(sheet.w * (xEndRatio - xStartRatio)));
-      const sh = Math.max(12, Math.round(sheet.h * (yEndRatio - yStartRatio)));
-      const scale = sw < 420 ? 3 : 2;
-      const out = document.createElement('canvas');
-      out.width = sw * scale;
-      out.height = sh * scale;
-      const ctx = out.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, out.width, out.height);
-      ctx.drawImage(sheet.img, sx, sy, sw, sh, 0, 0, out.width, out.height);
-      return out;
-    }
-
-    function parseCodeColumn(rawText) {
-      const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const result = [];
-      for (let i = 0; i < lines.length; i++) {
-        const codes = extractCodesFromText(lines[i]);
-        if (!codes.length) continue;
-
-        if (codes.includes('T.2357')) {
-          let combined = lines[i];
-          let look = 1;
-          while (i + look < lines.length && look <= 3) {
-            const nextCodes = extractCodesFromText(lines[i + look]);
-            if (nextCodes.includes('T.2358') || nextCodes.includes('T.2367')) {
-              combined += ' ' + lines[i + look];
-              look += 1;
-            } else {
-              break;
-            }
-          }
-          i += look - 1;
-          result.push(normalizeCode(combined));
-        } else {
-          result.push(normalizeCode(codes.join(' ')));
-        }
-      }
-      return result.filter(Boolean);
-    }
-
-    function parseIntegerColumn(rawText) {
-      return String(rawText || '')
-        .split(/\r?\n/)
-        .map(line => line.replace(/[^\d]/g, '').trim())
-        .filter(Boolean)
-        .map(num => parseInt(num, 10))
-        .filter(val => val > 0 && val <= 7000);
-    }
-
-    function renderTable() {
-      const tbody = document.getElementById('cutsBody');
-      tbody.innerHTML = '';
-      items.forEach((it, idx) => {
-        const tr = document.createElement('tr');
-        tr.innerHTML =
-          `<td><span class="badge" style="background:${sheetColor(it.sheetId)}">#${it.sheetId}</span></td>` +
-          `<td><input type="text" value="${it.code}" data-i="${idx}" data-f="code" style="min-width:170px;padding:5px;" /></td>` +
-          `<td><input type="text" value="${it.name}" data-i="${idx}" data-f="name" style="min-width:210px;padding:5px;" /></td>` +
-          `<td><input type="number" value="${it.length}" data-i="${idx}" data-f="length" style="width:82px;padding:5px;" /></td>` +
-          `<td><input type="number" value="${it.qty}" data-i="${idx}" data-f="qty" style="width:68px;padding:5px;" /></td>` +
-          `<td><button type="button" class="btn red" data-del="${idx}" style="padding:5px 9px;">X</button></td>`;
-        tbody.appendChild(tr);
-      });
-      tbody.querySelectorAll('input').forEach(inp => {
-        inp.addEventListener('change', () => {
-          const i = parseInt(inp.dataset.i, 10);
-          const f = inp.dataset.f;
-          if (f === 'code') {
-            const norm = normalizeCode(inp.value);
-            if (norm) {
-              items[i].code = norm;
-              items[i].name = resolveProfileName(norm);
-            }
-            renderTable();
-          } else if (f === 'name') {
-            items[i].name = inp.value.trim();
-          } else {
-            const v = parseInt(inp.value, 10);
-            if (v > 0) items[i][f] = v;
-          }
-          calculate();
-        });
-      });
-      tbody.querySelectorAll('[data-del]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          items.splice(parseInt(btn.dataset.del, 10), 1);
-          renderTable();
-          calculate();
-        });
-      });
-    }
-
-    function pack(pieces, stockLen, blade) {
-      const sorted = [...pieces].sort((a, b) => b.length - a.length);
-      const bars = [];
-      sorted.forEach(p => {
-        if (p.length > stockLen) return;
-        let ok = false;
-        for (let i = 0; i < bars.length; i++) {
-          const used = bars[i].reduce((s, x) => s + x.length + blade, 0);
-          if (used + p.length <= stockLen) {
-            bars[i].push(p);
-            ok = true;
-            break;
-          }
-        }
-        if (!ok) bars.push([p]);
-      });
-      const waste = bars.reduce((tot, b) => {
-        const sum = b.reduce((s, x) => s + x.length, 0);
-        const loss = Math.max(0, b.length - 1) * blade;
-        return tot + Math.max(0, stockLen - sum - loss);
-      }, 0);
-      return { bars, waste };
-    }
-
-    function chooseStock(pieces, mode, blade) {
-      const maxLen = Math.max(...pieces.map(p => p.length));
-      if (mode !== 'auto') {
-        const fixed = parseInt(mode, 10);
-        return { stockLen: fixed, ...pack(pieces, fixed, blade) };
-      }
-      const list = [6000, 6500, 7000].filter(x => x >= maxLen);
-      if (!list.length) return { stockLen: 7000, bars: [], waste: 0 };
-      let best = null;
-      list.forEach(len => {
-        const res = pack(pieces, len, blade);
-        if (!best || res.waste < best.waste || (res.waste === best.waste && res.bars.length < best.bars.length)) {
-          best = { stockLen: len, ...res };
-        }
-      });
-      return best;
-    }
-
-    function calculate() {
-      const mode = document.getElementById('stockLength').value;
-      const blade = Math.max(0, parseInt(document.getElementById('bladeThickness').value, 10) || 0);
-      const orderBody = document.getElementById('orderBody');
-      const orderSummary = document.getElementById('orderSummary');
-      orderBody.innerHTML = '';
-      lastOrderText = '';
-
-      if (!items.length) {
-        orderSummary.textContent = '';
-        return;
-      }
-
-      const groups = new Map();
-      items.forEach(it => {
-        if (!groups.has(it.code)) {
-          groups.set(it.code, { code: it.code, name: it.name, pieces: [] });
-        }
-        for (let q = 0; q < it.qty; q++) {
-          groups.get(it.code).pieces.push(it);
-        }
-      });
-
-      const sortedGroups = Array.from(groups.values()).sort((a, b) => a.code.localeCompare(b.code, 'tr'));
-      const totalsByLength = new Map();
-      const copyLines = [];
-      let totalBars = 0;
-
-      sortedGroups.forEach(group => {
-        const best = chooseStock(group.pieces, mode, blade);
-        const barCount = best.bars.length;
-        const lenCm = best.stockLen / 10;
-        totalBars += barCount;
-        totalsByLength.set(lenCm, (totalsByLength.get(lenCm) || 0) + barCount);
-
-        const orderTr = document.createElement('tr');
-        orderTr.innerHTML =
-          `<td><strong>${group.code}</strong></td>` +
-          `<td>${group.name}</td>` +
-          `<td><span class="badge" style="background:#2563eb;">${lenCm} cm × ${barCount} Boy</span></td>`;
-        orderBody.appendChild(orderTr);
-
-        copyLines.push(`${group.code} | ${group.name} | ${lenCm} cm × ${barCount} Boy`);
-      });
-
-      const lenSummary = Array.from(totalsByLength.entries())
-        .sort((a, b) => b[0] - a[0])
-        .map(([cm, cnt]) => `${cm} cm: ${cnt} Boy`)
-        .join(' | ');
-      const modeText = mode === 'auto' ? 'Otomatik (700 / 650 / 600 cm)' : `${parseInt(mode, 10) / 10} cm`;
-      const headerLine = `Mod: ${modeText} | ${lenSummary} | Toplam: ${totalBars} Boy`;
-      orderSummary.textContent = headerLine;
-      lastOrderText = [headerLine, ...copyLines].join('\n');
-    }
-
-    async function processFiles(fileList) {
-      const files = Array.from(fileList || []);
-      if (!files.length) return;
-      const status = document.getElementById('status');
-      status.style.display = 'block';
-      status.textContent = 'OCR motoru hazırlanıyor...';
-
-      const ready = await ensureTesseractLoaded();
-      if (!ready) {
-        status.textContent = 'OCR yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.';
-        return;
-      }
-
-      let added = 0;
-      for (let i = 0; i < files.length; i++) {
-        status.textContent = `Sütunlar okunuyor (B / F / G): ${i + 1} / ${files.length}...`;
-        const sheet = await loadWhiteSheetBounds(files[i]);
-
-        // العمود B (الأكواد)، العمود F (المقاس mm)، العمود G (العدد) مع تجاهل عمود الرسم C
-        const colB = sliceColumnCanvas(sheet, 0.09, 0.21, 0.28, 0.85);
-        const colF = sliceColumnCanvas(sheet, 0.45, 0.54, 0.28, 0.85);
-        const colG = sliceColumnCanvas(sheet, 0.54, 0.62, 0.28, 0.85);
-
-        const [resB, resF, resG] = await Promise.all([
-          window.Tesseract.recognize(colB, 'eng', {
-            tessedit_pageseg_mode: '6',
-            tessedit_char_whitelist: 'T0123456789./\n '
-          }),
-          window.Tesseract.recognize(colF, 'eng', {
-            tessedit_pageseg_mode: '6',
-            tessedit_char_whitelist: '0123456789\n '
-          }),
-          window.Tesseract.recognize(colG, 'eng', {
-            tessedit_pageseg_mode: '6',
-            tessedit_char_whitelist: '0123456789\n '
-          })
-        ]);
-
-        const codes = parseCodeColumn(resB && resB.data ? resB.data.text : '');
-        const lengths = parseIntegerColumn(resF && resF.data ? resF.data.text : '');
-        const qtys = parseIntegerColumn(resG && resG.data ? resG.data.text : '');
-        const mergedRows = combineColumnsAndMerge(codes, lengths, qtys);
-
-        if (mergedRows.length) {
-          sheetCounter += 1;
-          mergedRows.forEach(row => {
-            items.push({ sheetId: sheetCounter, ...row });
-            added += 1;
-          });
-        }
-      }
-
-      renderTable();
-      if (added) {
-        status.textContent = `${files.length} görselden ${added} birleştirilmiş satır eklendi.`;
-        calculate();
-      } else {
-        status.textContent = 'B, F ve G sütunlarından eşleşen T.XXXX satırı bulunamadı.';
-      }
-    }
-
-    document.getElementById('inputFiles').addEventListener('change', e => processFiles(e.target.files));
-    document.getElementById('copyOrderBtn').addEventListener('click', async () => {
-      const status = document.getElementById('status');
-      if (!lastOrderText) return;
-      try {
-        await navigator.clipboard.writeText(lastOrderText);
-        status.style.display = 'block';
-        status.textContent = 'Sipariş özeti kopyalandı.';
-      } catch (e) {
-        status.style.display = 'block';
-        status.textContent = 'Kopyalama izni alınamadı.';
-      }
-    });
-    document.getElementById('calcBtn').addEventListener('click', calculate);
-    document.getElementById('stockLength').addEventListener('change', calculate);
-    document.getElementById('clearBtn').addEventListener('click', () => {
-      sheetCounter = 0;
-      items = [];
-      lastOrderText = '';
-      document.getElementById('inputFiles').value = '';
-      document.getElementById('status').style.display = 'none';
-      document.getElementById('orderBody').innerHTML = '';
-      document.getElementById('orderSummary').textContent = '';
-      document.getElementById('cutsBody').innerHTML = '';
-    });
-  </script>
+window.addEventListener('resize',()=>{
+ if(img)resize();
+});
+</script>
 </body>
 </html>
