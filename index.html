@@ -41,7 +41,7 @@
       background: var(--bg);
       color: var(--text);
     }
-    .wrap { max-width: 1150px; margin: 0 auto; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
     h1 {
       margin: 0 0 12px;
       text-align: center;
@@ -117,15 +117,6 @@
       font-size: 0.85rem;
       line-height: 1.45;
     }
-    .sheet-pill {
-      display: inline-block;
-      padding: 5px 10px;
-      margin: 4px 6px 0 0;
-      border-radius: 7px;
-      color: #fff;
-      font-size: 0.8rem;
-      font-weight: 700;
-    }
     .scroll-box {
       width: 100%;
       overflow-x: auto;
@@ -137,7 +128,7 @@
     }
     table {
       width: 100%;
-      min-width: 720px;
+      min-width: 640px;
       border-collapse: collapse;
     }
     th, td {
@@ -194,7 +185,6 @@
       </div>
 
       <div class="status" id="status"></div>
-      <div id="topSheets" style="margin-top:8px;"></div>
     </div>
 
     <div class="card">
@@ -204,7 +194,6 @@
         <table>
           <thead>
             <tr>
-              <th>Renk (Boya)</th>
               <th>Profil Kodu</th>
               <th>Profil Adı</th>
               <th>Gereken Boy (Ölçü × Adet)</th>
@@ -217,13 +206,12 @@
     </div>
 
     <div class="card">
-      <h2>2. Okunan Satırlar</h2>
+      <h2>2. Okunan ve Birleştirilen Satırlar</h2>
       <div class="scroll-box">
         <table>
           <thead>
             <tr>
               <th>#</th>
-              <th>Renk (Boya)</th>
               <th>Profil Kodu</th>
               <th>Profil Adı</th>
               <th>Ölçü (mm)</th>
@@ -267,7 +255,6 @@
     };
 
     let sheetCounter = 0;
-    const sheetInfo = new Map();
     let items = [];
     let lastOrderText = '';
 
@@ -299,22 +286,11 @@
       });
     }
 
-    function cleanPaintText(raw) {
-      const val = String(raw || '')
-        .toUpperCase()
-        .split(/\r?\n|S[İI]PAR[İI][ŞS]|TAR[İI]H|M[ÜU][ŞS]TER[İI]|ADET|GEN[İI][ŞS]|Y[ÜU]KSEK|S[İI]STEM|KODU|ALAN|TESL[İI]M/)[0]
-        .replace(/[^A-Z0-9ÇĞİÖŞÜ\s\/-]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (!val || val.length < 2 || /^(S[İI]PAR[İI][ŞS]|TAR[İI]H|BOYA|RENK|YOK)$/.test(val)) return '';
-      return val;
-    }
-
-    function extractCodesFromLine(raw) {
+    function extractCodesFromText(raw) {
       const cleaned = String(raw || '')
         .toUpperCase()
         .replace(/[|[\](){}_—–]/g, ' ')
-        .replace(/(?:^|[\s,;:])[T7]\s*[.,:;]?\s*(\d{4})\b/g, ' T.$1 ');
+        .replace(/(?:^|[\s,;:/])[T7I1]\s*[.,:;]?\s*(\d{4})\b/g, ' T.$1 ');
       const unique = [];
       const matches = cleaned.match(/\bT\.\d{4}\b/g) || [];
       matches.forEach(m => {
@@ -323,183 +299,58 @@
       return unique;
     }
 
-    function isTripleGroup(code) {
-      return code === tripleCode || String(code || '').split(' / ').length >= 3;
-    }
-
     function normalizeCode(raw) {
-      const codes = extractCodesFromLine(raw);
+      const codes = extractCodesFromText(raw);
       if (!codes.length) {
         const digitsOnly = String(raw || '').match(/^\s*(\d{4})\s*$/);
         return digitsOnly ? `T.${digitsOnly[1]}` : '';
       }
-      if (codes.some(c => c === 'T.2357' || c === 'T.2358' || c === 'T.2367')) {
-        return tripleCode;
-      }
+      const hasAllThree =
+        codes.includes('T.2357') &&
+        codes.includes('T.2358') &&
+        codes.includes('T.2367');
+      if (hasAllThree) return tripleCode;
       if (codes.length >= 3) {
         return codes.slice(0, 3).sort().join(' / ');
       }
-      return codes.join(' / ');
+      return codes[0];
     }
 
-    function resolveProfileName(code, fallbackText) {
+    function resolveProfileName(code) {
       if (profileNames[code]) return profileNames[code];
       if (code.includes(' / ')) {
         const parts = code.split(' / ').map(c => profileNames[c]).filter(Boolean);
         if (parts.length) return parts.join(' / ');
       }
-      const cleaned = String(fallbackText || '')
-        .replace(/[^A-Za-zÇĞİÖŞÜçğıöşü\s\/-]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      return cleaned || 'PROFİL';
+      return 'PROFİL';
     }
 
-    function mergeSheetRows(rows) {
-      const map = new Map();
-      rows.forEach(r => {
-        const code = normalizeCode(r.code);
-        const length = parseInt(r.length, 10);
-        const qty = parseInt(r.qty, 10);
-        if (!code || !(length > 0) || !(qty > 0)) return;
+    function combineColumnsAndMerge(colB_codes, colF_lengths, colG_qtys) {
+      const rowCount = Math.min(colB_codes.length, colF_lengths.length, colG_qtys.length);
+      const merged = new Map();
+
+      for (let i = 0; i < rowCount; i++) {
+        const code = normalizeCode(colB_codes[i]);
+        const length = parseInt(colF_lengths[i], 10);
+        const qty = parseInt(colG_qtys[i], 10);
+        if (!code || !code.startsWith('T.') || !(length > 0) || !(qty > 0)) continue;
+
         const key = `${code}|${length}`;
-        if (!map.has(key)) {
-          map.set(key, {
+        if (!merged.has(key)) {
+          merged.set(key, {
             code,
-            name: resolveProfileName(code, r.name),
+            name: resolveProfileName(code),
             length,
             qty: 0
           });
         }
-        map.get(key).qty += qty;
-      });
-      return Array.from(map.values());
-    }
-
-    function detectSystemLabel(upper) {
-      const hasEsiksiz = /E[ŞS][İI]KS[İI]Z/.test(upper);
-      const combo = upper.match(/(\d\s*\+\s*\d|\d)\s*['’`-]?\s*L[ÜU]/);
-      if (combo) {
-        const base = `${combo[1].replace(/\s+/g, '')}'lü`;
-        return hasEsiksiz ? `Eşiksiz ${base}` : base;
-      }
-      if (hasEsiksiz) return 'Eşiksiz';
-      const line = upper.split(/\r?\n/).find(l => /S[İI]STEM|S[ÜU]RME/.test(l));
-      return line ? line.replace(/[|[\]]/g, ' ').trim().slice(0, 28) : '';
-    }
-
-    function extractSheetHeader(text) {
-      const upper = String(text || '').toUpperCase();
-      const systemName = detectSystemLabel(upper);
-
-      const genMatch = upper.match(/GEN[İI][ŞS]L[İI]K\D{0,10}(\d{3,4})/);
-      const yukMatch = upper.match(/Y[ÜU]KSEKL[İI]K\D{0,10}(\d{3,4})/);
-      const dimPair = upper.match(/(\d{3,4})\s*[xX×*]\s*(\d{3,4})/);
-
-      const width = genMatch ? genMatch[1] : (dimPair ? dimPair[1] : '');
-      const height = yukMatch ? yukMatch[1] : (dimPair ? dimPair[2] : '');
-
-      const adetMatch =
-        upper.match(/S[İI]STEM\s*ADET\D{0,8}(\d{1,4})/) ||
-        upper.match(/S[İI]PAR[İI][ŞS]\s*ADET\D{0,8}(\d{1,4})/) ||
-        upper.match(/\bADET\D{0,6}(\d{1,4})\b/);
-      const count = adetMatch ? adetMatch[1] : '';
-
-      let paint = '';
-      const ralMatch = upper.match(/RAL\s*\d{4}(?:\s*(?:MAT|PARLAK|P[ÜU]T[ÜU]RL[ÜU]|TEKST[ÜU]RL[ÜU]))?/);
-      const boyaLine = upper.match(/(?:BOYA\s*KODU|BOYA|RENK)\s*[:=-]?\s*([A-Z0-9ÇĞİÖŞÜ\s\/.-]{2,28})/);
-      if (ralMatch) {
-        paint = ralMatch[0];
-      } else if (boyaLine) {
-        paint = boyaLine[1];
-      } else if (/\bPRESS\b/.test(upper)) {
-        paint = 'PRESS';
-      } else if (/\bELOKSAL\b/.test(upper)) {
-        paint = 'ELOKSAL';
+        merged.get(key).qty += qty;
       }
 
-      return { systemName, width, height, count, paint: cleanPaintText(paint) };
+      return Array.from(merged.values());
     }
 
-    function extractIntegers(str) {
-      const normalized = String(str || '')
-        .replace(/\b(\d)[.,](\d{3})\b/g, '$1$2')
-        .replace(/\b(\d+(?:[.,]\d+)?)\s*(?:MM|CM|ADET|AD\.?|PCS)\b/gi, '$1');
-      const out = [];
-      const re = /\b\d+(?:[.,]\d+)?\b/g;
-      let m;
-      while ((m = re.exec(normalized)) !== null) {
-        if (m[0].includes('.') || m[0].includes(',')) continue;
-        const val = parseInt(m[0], 10);
-        if (val >= 2350 && val <= 2379) continue;
-        out.push({ val, pos: m.index });
-      }
-      return out;
-    }
-
-    function parseLinesText(text) {
-      const parsed = [];
-      const rawLines = String(text || '')
-        .replace(/\t+/g, ' ')
-        .split(/\r?\n/)
-        .map(l => l.trim())
-        .filter(Boolean);
-
-      for (let idx = 0; idx < rawLines.length; idx++) {
-        let line = rawLines[idx];
-        const foundCodes = extractCodesFromLine(line);
-        if (!foundCodes.length) continue;
-
-        while (
-          idx + 1 < rawLines.length &&
-          foundCodes.some(c => c === 'T.2357' || c === 'T.2358') &&
-          extractCodesFromLine(rawLines[idx + 1]).some(c => c === 'T.2358' || c === 'T.2367')
-        ) {
-          line = `${line} ${rawLines[idx + 1]}`;
-          idx += 1;
-        }
-
-        const code = normalizeCode(line);
-        if (!code || !code.startsWith('T.')) continue;
-
-        let tail = line
-          .replace(/[|[\](){}~_—–]/g, ' ')
-          .replace(/\b[T7]\s*[.,:;]?\s*\d{4}\b/gi, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-
-        let ints = extractIntegers(tail);
-        let lookAhead = 0;
-        while (
-          ints.length < 2 &&
-          lookAhead < 2 &&
-          idx + 1 < rawLines.length &&
-          !extractCodesFromLine(rawLines[idx + 1]).length
-        ) {
-          tail = `${tail} ${rawLines[idx + 1]}`;
-          idx += 1;
-          lookAhead += 1;
-          ints = extractIntegers(tail);
-        }
-        if (ints.length < 2) continue;
-
-        const lengthObj = ints.find(t => t.val >= 10 && t.val <= 7000);
-        if (!lengthObj) continue;
-        const afterLen = ints.filter(t => t.pos > lengthObj.pos && t.val >= 1 && t.val <= 9999);
-        if (!afterLen.length) continue;
-
-        const namePart = tail.slice(0, lengthObj.pos);
-        parsed.push({
-          code,
-          name: resolveProfileName(code, namePart),
-          length: lengthObj.val,
-          qty: afterLen[0].val
-        });
-      }
-      return mergeSheetRows(parsed);
-    }
-
-    function prepareDocumentCanvas(file) {
+    function loadWhiteSheetBounds(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = reject;
@@ -510,19 +361,20 @@
             const tmp = document.createElement('canvas');
             tmp.width = img.width;
             tmp.height = img.height;
-            const tctx = tmp.getContext('2d');
-            tctx.drawImage(img, 0, 0);
-            const data = tctx.getImageData(0, 0, tmp.width, tmp.height).data;
+            const ctx = tmp.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const data = ctx.getImageData(0, 0, tmp.width, tmp.height).data;
 
+            // تحديد حدود ورقة Excel البيضاء وتجاهل الأشرطة الداكنة في الأعلى والأسفل
             let minX = tmp.width;
             let minY = tmp.height;
             let maxX = 0;
             let maxY = 0;
-            for (let y = 0; y < tmp.height; y += 4) {
+            for (let y = Math.round(tmp.height * 0.14); y < Math.round(tmp.height * 0.86); y += 4) {
               for (let x = 0; x < tmp.width; x += 4) {
                 const i = (y * tmp.width + x) * 4;
                 const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-                if (lum > 180) {
+                if (lum > 185) {
                   if (x < minX) minX = x;
                   if (x > maxX) maxX = x;
                   if (y < minY) minY = y;
@@ -536,20 +388,7 @@
               maxX = tmp.width;
               maxY = tmp.height;
             }
-            const sw = maxX - minX;
-            const sh = maxY - minY;
-            const targetW = 2200;
-            const scale = sw < targetW ? Math.min(3, targetW / sw) : 1;
-            const out = document.createElement('canvas');
-            out.width = Math.round(sw * scale);
-            out.height = Math.round(sh * scale);
-            const octx = out.getContext('2d');
-            octx.imageSmoothingEnabled = true;
-            octx.imageSmoothingQuality = 'high';
-            octx.fillStyle = '#ffffff';
-            octx.fillRect(0, 0, out.width, out.height);
-            octx.drawImage(img, minX, minY, sw, sh, 0, 0, out.width, out.height);
-            resolve(out);
+            resolve({ img, x: minX, y: minY, w: maxX - minX, h: maxY - minY });
           };
           img.src = e.target.result;
         };
@@ -557,19 +396,57 @@
       });
     }
 
-    function renderTopSheets() {
-      const topBox = document.getElementById('topSheets');
-      const ids = Array.from(sheetInfo.keys()).sort((a, b) => a - b);
-      topBox.innerHTML = ids.map(id => {
-        const info = sheetInfo.get(id) || { systemName: '', width: '', height: '', count: '', paint: '' };
-        const parts = [`#${id}`];
-        if (info.systemName) parts.push(info.systemName);
-        if (info.width) parts.push(`Genişlik: ${info.width}`);
-        if (info.height) parts.push(`Yükseklik: ${info.height}`);
-        if (info.count) parts.push(`Adet: ${info.count}`);
-        if (info.paint) parts.push(`Renk: ${info.paint}`);
-        return `<span class="sheet-pill" style="background:${sheetColor(id)};">${parts.join(' | ')}</span>`;
-      }).join('');
+    function sliceColumnCanvas(sheet, xStartRatio, xEndRatio, yStartRatio, yEndRatio) {
+      const sx = sheet.x + Math.round(sheet.w * xStartRatio);
+      const sy = sheet.y + Math.round(sheet.h * yStartRatio);
+      const sw = Math.max(12, Math.round(sheet.w * (xEndRatio - xStartRatio)));
+      const sh = Math.max(12, Math.round(sheet.h * (yEndRatio - yStartRatio)));
+      const scale = sw < 420 ? 3 : 2;
+      const out = document.createElement('canvas');
+      out.width = sw * scale;
+      out.height = sh * scale;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(sheet.img, sx, sy, sw, sh, 0, 0, out.width, out.height);
+      return out;
+    }
+
+    function parseCodeColumn(rawText) {
+      const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const result = [];
+      for (let i = 0; i < lines.length; i++) {
+        const codes = extractCodesFromText(lines[i]);
+        if (!codes.length) continue;
+
+        if (codes.includes('T.2357')) {
+          let combined = lines[i];
+          let look = 1;
+          while (i + look < lines.length && look <= 3) {
+            const nextCodes = extractCodesFromText(lines[i + look]);
+            if (nextCodes.includes('T.2358') || nextCodes.includes('T.2367')) {
+              combined += ' ' + lines[i + look];
+              look += 1;
+            } else {
+              break;
+            }
+          }
+          i += look - 1;
+          result.push(normalizeCode(combined));
+        } else {
+          result.push(normalizeCode(codes.join(' ')));
+        }
+      }
+      return result.filter(Boolean);
+    }
+
+    function parseIntegerColumn(rawText) {
+      return String(rawText || '')
+        .split(/\r?\n/)
+        .map(line => line.replace(/[^\d]/g, '').trim())
+        .filter(Boolean)
+        .map(num => parseInt(num, 10))
+        .filter(val => val > 0 && val <= 7000);
     }
 
     function renderTable() {
@@ -579,7 +456,6 @@
         const tr = document.createElement('tr');
         tr.innerHTML =
           `<td><span class="badge" style="background:${sheetColor(it.sheetId)}">#${it.sheetId}</span></td>` +
-          `<td><input type="text" value="${it.paint}" data-i="${idx}" data-f="paint" style="min-width:130px;padding:5px;" /></td>` +
           `<td><input type="text" value="${it.code}" data-i="${idx}" data-f="code" style="min-width:170px;padding:5px;" /></td>` +
           `<td><input type="text" value="${it.name}" data-i="${idx}" data-f="name" style="min-width:210px;padding:5px;" /></td>` +
           `<td><input type="number" value="${it.length}" data-i="${idx}" data-f="length" style="width:82px;padding:5px;" /></td>` +
@@ -595,12 +471,9 @@
             const norm = normalizeCode(inp.value);
             if (norm) {
               items[i].code = norm;
-              items[i].name = resolveProfileName(norm, items[i].name);
+              items[i].name = resolveProfileName(norm);
             }
             renderTable();
-          } else if (f === 'paint') {
-            items[i].paint = cleanPaintText(inp.value);
-            inp.value = items[i].paint;
           } else if (f === 'name') {
             items[i].name = inp.value.trim();
           } else {
@@ -676,21 +549,15 @@
 
       const groups = new Map();
       items.forEach(it => {
-        const paint = cleanPaintText(it.paint);
-        const groupKey = `${paint}||${it.code}`;
-        if (!groups.has(groupKey)) {
-          groups.set(groupKey, { code: it.code, paint, name: it.name, pieces: [] });
+        if (!groups.has(it.code)) {
+          groups.set(it.code, { code: it.code, name: it.name, pieces: [] });
         }
         for (let q = 0; q < it.qty; q++) {
-          groups.get(groupKey).pieces.push({ ...it, paint });
+          groups.get(it.code).pieces.push(it);
         }
       });
 
-      const sortedGroups = Array.from(groups.values()).sort((a, b) => {
-        if (a.paint !== b.paint) return a.paint.localeCompare(b.paint, 'tr');
-        return a.code.localeCompare(b.code, 'tr');
-      });
-
+      const sortedGroups = Array.from(groups.values()).sort((a, b) => a.code.localeCompare(b.code, 'tr'));
       const totalsByLength = new Map();
       const copyLines = [];
       let totalBars = 0;
@@ -702,20 +569,14 @@
         totalBars += barCount;
         totalsByLength.set(lenCm, (totalsByLength.get(lenCm) || 0) + barCount);
 
-        const firstInfo = best.bars.length ? (sheetInfo.get(best.bars[0][0].sheetId) || {}) : {};
-        const displayCode = isTripleGroup(group.code)
-          ? (firstInfo.systemName || 'SÜRME SİSTEM')
-          : group.code;
-
         const orderTr = document.createElement('tr');
         orderTr.innerHTML =
-          `<td>${group.paint}</td>` +
-          `<td><strong>${displayCode}</strong></td>` +
+          `<td><strong>${group.code}</strong></td>` +
           `<td>${group.name}</td>` +
           `<td><span class="badge" style="background:#2563eb;">${lenCm} cm × ${barCount} Boy</span></td>`;
         orderBody.appendChild(orderTr);
 
-        copyLines.push(`${group.paint ? group.paint + ' | ' : ''}${displayCode} | ${group.name} | ${lenCm} cm × ${barCount} Boy`);
+        copyLines.push(`${group.code} | ${group.name} | ${lenCm} cm × ${barCount} Boy`);
       });
 
       const lenSummary = Array.from(totalsByLength.entries())
@@ -726,18 +587,6 @@
       const headerLine = `Mod: ${modeText} | ${lenSummary} | Toplam: ${totalBars} Boy`;
       orderSummary.textContent = headerLine;
       lastOrderText = [headerLine, ...copyLines].join('\n');
-    }
-
-    function addFromOcrText(rawText) {
-      const header = extractSheetHeader(rawText);
-      const rows = parseLinesText(rawText);
-      if (!rows.length) return 0;
-      sheetCounter += 1;
-      sheetInfo.set(sheetCounter, header);
-      rows.forEach(r => {
-        items.push({ sheetId: sheetCounter, paint: header.paint, ...r });
-      });
-      return rows.length;
     }
 
     async function processFiles(fileList) {
@@ -755,22 +604,49 @@
 
       let added = 0;
       for (let i = 0; i < files.length; i++) {
-        status.textContent = `Okunuyor: ${i + 1} / ${files.length}...`;
-        const canvas = await prepareDocumentCanvas(files[i]);
-        const res = await window.Tesseract.recognize(canvas, 'tur+eng', {
-          tessedit_pageseg_mode: '3'
-        });
-        const text = res && res.data && res.data.text ? res.data.text : '';
-        added += addFromOcrText(text);
+        status.textContent = `Sütunlar okunuyor (B / F / G): ${i + 1} / ${files.length}...`;
+        const sheet = await loadWhiteSheetBounds(files[i]);
+
+        // العمود B (الأكواد)، العمود F (المقاس mm)، العمود G (العدد) مع تجاهل عمود الرسم C
+        const colB = sliceColumnCanvas(sheet, 0.09, 0.21, 0.28, 0.85);
+        const colF = sliceColumnCanvas(sheet, 0.45, 0.54, 0.28, 0.85);
+        const colG = sliceColumnCanvas(sheet, 0.54, 0.62, 0.28, 0.85);
+
+        const [resB, resF, resG] = await Promise.all([
+          window.Tesseract.recognize(colB, 'eng', {
+            tessedit_pageseg_mode: '6',
+            tessedit_char_whitelist: 'T0123456789./\n '
+          }),
+          window.Tesseract.recognize(colF, 'eng', {
+            tessedit_pageseg_mode: '6',
+            tessedit_char_whitelist: '0123456789\n '
+          }),
+          window.Tesseract.recognize(colG, 'eng', {
+            tessedit_pageseg_mode: '6',
+            tessedit_char_whitelist: '0123456789\n '
+          })
+        ]);
+
+        const codes = parseCodeColumn(resB && resB.data ? resB.data.text : '');
+        const lengths = parseIntegerColumn(resF && resF.data ? resF.data.text : '');
+        const qtys = parseIntegerColumn(resG && resG.data ? resG.data.text : '');
+        const mergedRows = combineColumnsAndMerge(codes, lengths, qtys);
+
+        if (mergedRows.length) {
+          sheetCounter += 1;
+          mergedRows.forEach(row => {
+            items.push({ sheetId: sheetCounter, ...row });
+            added += 1;
+          });
+        }
       }
 
-      renderTopSheets();
       renderTable();
       if (added) {
-        status.textContent = `${files.length} görselden ${added} satır siparişe eklendi.`;
+        status.textContent = `${files.length} görselden ${added} birleştirilmiş satır eklendi.`;
         calculate();
       } else {
-        status.textContent = 'Görselde okunabilir T.XXXX satırı bulunamadı.';
+        status.textContent = 'B, F ve G sütunlarından eşleşen T.XXXX satırı bulunamadı.';
       }
     }
 
@@ -791,11 +667,9 @@
     document.getElementById('stockLength').addEventListener('change', calculate);
     document.getElementById('clearBtn').addEventListener('click', () => {
       sheetCounter = 0;
-      sheetInfo.clear();
       items = [];
       lastOrderText = '';
       document.getElementById('inputFiles').value = '';
-      document.getElementById('topSheets').innerHTML = '';
       document.getElementById('status').style.display = 'none';
       document.getElementById('orderBody').innerHTML = '';
       document.getElementById('orderSummary').textContent = '';
