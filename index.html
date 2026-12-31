@@ -1,1195 +1,1799 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="tr" dir="ltr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<title>Profile OCR V7 - Sipariş & Kesim Planı</title>
-<script>
-(function () {
-  var s = document.createElement('script');
-  s.src = [
-    'https:/',
-    'cdn.' + 'jsdelivr' + '.net',
-    'npm',
-    'tesseract.js@5.1.1',
-    'dist',
-    'tesseract.min.js'
-  ].join('/');
-  document.head.appendChild(s);
-})();
-</script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;padding:12px;background:#0f172a;color:#f1f5f9;font-family:Arial,sans-serif}
-main{max-width:950px;margin:auto}
-h2{text-align:center;color:#60a5fa;margin:0 0 12px}
-h3{margin:0 0 10px;color:#93c5fd;font-size:16px}
-.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:13px;margin-bottom:13px;overflow:hidden}
-button,.upload{border:0;border-radius:8px;padding:11px;color:white;font-weight:bold;background:#2563eb;cursor:pointer;text-align:center;font-size:13px}
-button:disabled{opacity:.5}
-.upload{display:block;width:100%}
-input[type=file]{display:none}
-.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}
-.actions-3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
-.settings{display:grid;grid-template-columns:1.4fr .6fr;gap:8px;margin-bottom:10px}
-select,input[type=number],input[type=text]{width:100%;padding:8px;background:#0b1220;color:white;border:1px solid #475569;border-radius:6px}
-.green{background:#15803d}
-.orange{background:#c2410c}
-.gray{background:#475569}
-.red{background:#b91c1c}
-.purple{background:#6d28d9}
-#stage{width:100%;height:70vh;min-height:280px;max-height:760px;background:#080d18;border:2px solid #475569;border-radius:9px;overflow:hidden;position:relative;touch-action:none}
-#canvas{width:100%;height:100%;display:block;touch-action:none}
-#status{color:#93c5fd;line-height:1.7;margin-top:10px}
-textarea{width:100%;min-height:150px;background:#0b1220;color:white;border:1px solid #475569;border-radius:8px;padding:10px;direction:ltr;text-align:left}
-label{display:block;color:#cbd5e1;margin:0 0 5px;font-size:13px}
-small{color:#94a3b8;line-height:1.7;display:block;margin-top:6px}
-.scroll{overflow:auto}
-table{width:100%;min-width:600px;border-collapse:collapse}
-th,td{padding:8px;border-bottom:1px solid #475569;text-align:center;font-size:13px}
-th{color:#93c5fd}
-tr.row-warn{background:rgba(217,119,6,.2)}
-tr.row-warn input{border-color:#f59e0b}
-.badge{display:inline-block;padding:4px 8px;border-radius:6px;background:#2563eb;color:#fff;font-weight:bold;direction:ltr}
-.warn-note{display:block;color:#fbbf24;font-size:11px;margin-top:3px}
-.summary{color:#93c5fd;font-size:13px;margin-bottom:8px;line-height:1.6}
-#crop{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#080d18;border-radius:8px}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>Tema Isıcamlı Sürme Sistem - Birleşik Ölçü, OCR & Kesim Planı</title>
+  <script>
+    (function () {
+      var s = document.createElement('script');
+      s.src = 'https://jsdelivr.net';
+      document.head.appendChild(s);
+    })();
+  </script>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-dark: #172554;
+      --accent: #0284c7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
+    .container { max-width: 1160px; margin: 0 auto; }
 
-.sheets-strip{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
-.sheet-chip{background:#0b1220;border:1px solid #475569;border-right:5px solid var(--sc,#2563eb);border-radius:8px;padding:6px 10px;font-size:12px;display:flex;align-items:center;gap:8px}
-.sheet-num{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--sc,#2563eb);color:#fff;font-weight:bold}
-.chip-x{background:#b91c1c;color:#fff;border:0;border-radius:5px;padding:2px 7px;font-size:11px;cursor:pointer}
+    .app-header {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .company-brand { display: flex; align-items: center; gap: 14px; }
+    .company-logo {
+      width: 64px; height: 64px; border: 1px solid var(--border); border-radius: 8px;
+      object-fit: contain; background: #f8fafc; padding: 4px;
+    }
+    .company-info h1 { margin: 0; font-size: 18px; color: var(--primary); }
+    .company-info p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+    .header-meta { text-align: right; }
+    .badge-version {
+      display: inline-block; background: var(--primary); color: #fff; font-weight: 700;
+      padding: 4px 10px; border-radius: 6px; font-size: 12px; margin-bottom: 4px;
+    }
+    .date-text { font-size: 13px; font-weight: 600; color: var(--muted); }
 
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.tab-btn{background:#0b1220;color:#cbd5e1;border:1px solid #475569;padding:10px;border-radius:8px;font-weight:bold;cursor:pointer}
-.tab-btn.active{background:#2563eb;color:#fff;border-color:#2563eb}
-.tab-pane{display:none}
-.tab-pane.active{display:block}
+    .main-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .main-tab-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 11px 10px; border-radius: 8px; font-weight: 700; font-size: 13px;
+      cursor: pointer; justify-content: center;
+    }
+    .main-tab-btn.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+    .main-pane { display: none; }
+    .main-pane.active { display: block; }
 
-.cut-group{background:#0b1220;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px}
-.cut-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;direction:ltr;text-align:left}
-.cut-title{font-weight:bold;color:#f8fafc;font-size:13px}
-.cut-sub{color:#93c5fd;font-size:12px}
-.bar-row{background:#162033;border:1px solid #334155;border-radius:7px;padding:7px 9px;margin-bottom:6px;font-size:13px;direction:ltr;text-align:left;line-height:1.7}
-.bar-row:last-child{margin-bottom:0}
-.bar-idx{color:#93c5fd;font-weight:bold;margin-right:6px}
-.cut-chip{display:inline-flex;align-items:center;gap:4px;background:#0f172a;border:1px solid #475569;border-radius:6px;padding:2px 7px;margin:2px 4px 2px 0;font-size:12px}
-.sh-dot{display:inline-block;padding:0 5px;border-radius:4px;background:var(--sc,#2563eb);color:#fff;font-size:11px;font-weight:bold}
-.waste-tag{color:#fbbf24;font-size:11px;margin-left:6px}
+    .toolbar, .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, .file-btn {
+      border: none; border-radius: 6px; padding: 8px 13px; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button:hover:not(:disabled), .file-btn:hover { opacity: 0.92; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
 
-@media print {
-  body{background:#fff;color:#000;padding:0}
-  .card{display:none;border:0;background:#fff;padding:0}
-  #outputCard{display:block}
-  #outputCard h3,#outputCard .summary,#outputCard th,#outputCard td,#outputCard .cut-title,#outputCard .cut-sub,#outputCard .bar-row{color:#000}
-  #outputCard .cut-group,#outputCard .bar-row,#outputCard .cut-chip{background:#fff;border-color:#999}
-  #outputCard table{min-width:0;width:100%;border:1px solid #999}
-  #outputCard th,#outputCard td{border:1px solid #999;padding:7px}
-  #outputCard .badge{background:#eee;color:#000;border:1px solid #666}
-  .no-print{display:none !important}
-}
-</style>
+    .input-grid {
+      display: grid; grid-template-columns: 2fr 1.6fr 1fr 1fr 0.8fr auto; gap: 10px; align-items: end;
+    }
+    .cut-settings-grid {
+      display: grid; grid-template-columns: 1.5fr 0.8fr; gap: 10px; align-items: end;
+    }
+    @media (max-width: 900px) { .input-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) {
+      .input-grid, .main-tabs, .cut-settings-grid { grid-template-columns: 1fr; }
+    }
+    .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: var(--muted); }
+    .field input, .field select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+      font-size: 13px; background: #fff; color: var(--text);
+    }
+    textarea { min-height: 125px; font-family: monospace; }
+
+    .poz-card {
+      background: var(--card); border: 2px solid #94a3b8; border-radius: 10px;
+      margin-bottom: 18px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    .poz-header {
+      background: #f8fafc; border-bottom: 2px solid #94a3b8; padding: 11px 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .poz-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .poz-checkbox { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); }
+    .poz-badge {
+      background: var(--primary); color: #fff; font-weight: 700; padding: 4px 10px;
+      border-radius: 5px; font-size: 13px;
+    }
+    .sys-main-title { font-weight: 800; font-size: 15px; color: var(--primary-dark); }
+    .poz-specs {
+      display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; font-weight: 600;
+      padding: 8px 16px; background: #eff6ff; border-bottom: 1px solid var(--border);
+    }
+    .poz-specs span strong { color: var(--primary); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid var(--border); padding: 7px 9px; text-align: center; vertical-align: middle; }
+    th { background: #e2e8f0; font-weight: 700; color: #1e293b; }
+    td.code-cell { font-weight: 700; color: var(--primary-dark); white-space: nowrap; }
+    td.name-cell { text-align: left; font-weight: 600; }
+    tr.row-warn { background: #fef3c7; }
+    tr.row-warn input { border-color: #d97706; background: #fffbeb; }
+    .warn-note { display: block; color: #b45309; font-size: 11px; margin-top: 2px; font-weight: 600; }
+    .profile-img-box {
+      width: 56px; height: 42px; margin: 0 auto; display: flex; align-items: center; justify-content: center;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px;
+    }
+    .profile-img-box img, .profile-img-box svg { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .cam-table th { background: #dbeafe; color: #1e3a8a; }
+    .hide-col { display: none !important; }
+
+    #stage {
+      width: 100%; height: 62vh; min-height: 260px; max-height: 680px;
+      background: #0f172a; border: 2px solid #64748b; border-radius: 8px;
+      overflow: hidden; position: relative; touch-action: none; margin-top: 10px;
+    }
+    #canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    #crop {
+      display: block; width: 100%; height: auto; max-height: 45vh;
+      object-fit: contain; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+    }
+    #ocrStatus { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--primary); }
+
+    .sheets-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .sheet-chip {
+      background: #f8fafc; border: 1px solid var(--border); border-left: 5px solid var(--sc, #1e3a8a);
+      border-radius: 7px; padding: 5px 10px; font-size: 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .src-badge {
+      display: inline-block; padding: 2px 6px; border-radius: 4px; background: var(--sc, #1e3a8a);
+      color: #fff; font-size: 11px; font-weight: 700;
+    }
+    .chip-x {
+      background: var(--danger); color: #fff; border: 0; border-radius: 4px;
+      padding: 2px 6px; font-size: 11px; cursor: pointer;
+    }
+
+    .summary-bar {
+      background: #eff6ff; border: 1px solid #bfdbfe; color: var(--primary-dark);
+      padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; margin-bottom: 12px;
+    }
+    .boy-badge {
+      display: inline-block; background: var(--primary); color: #fff;
+      padding: 4px 9px; border-radius: 6px; font-weight: 700; font-size: 12px;
+    }
+    .cut-group {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 9px;
+      padding: 10px 12px; margin-bottom: 10px;
+    }
+    .cut-head {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 6px; margin-bottom: 8px;
+    }
+    .cut-title { font-weight: 800; color: var(--primary-dark); font-size: 13px; }
+    .cut-sub { color: var(--accent); font-size: 12px; font-weight: 700; }
+    .bar-row {
+      background: #fff; border: 1px solid var(--border); border-radius: 6px;
+      padding: 6px 9px; margin-bottom: 6px; font-size: 13px; line-height: 1.7;
+    }
+    .bar-row:last-child { margin-bottom: 0; }
+    .bar-idx { font-weight: 800; color: var(--primary); margin-right: 6px; }
+    .cut-chip {
+      display: inline-flex; align-items: center; gap: 4px; background: #f1f5f9;
+      border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; margin: 2px 4px 2px 0; font-size: 12px;
+    }
+    .waste-tag { color: #b45309; font-size: 12px; font-weight: 700; margin-left: 6px; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: none;
+      align-items: center; justify-content: center; z-index: 1000; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 10px; width: 100%; max-width: 780px; max-height: 90vh;
+      overflow-y: auto; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 16px;
+    }
+    .modal-section { margin-bottom: 18px; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .modal-section h3 { margin: 0 0 10px; font-size: 15px; color: var(--primary); }
+    .prof-setting-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .prof-setting-item {
+      border: 1px solid var(--border); border-radius: 6px; padding: 8px; display: flex;
+      align-items: center; gap: 8px; background: #f8fafc;
+    }
+    .color-tag {
+      display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; border: 1px solid var(--border);
+      padding: 4px 8px; border-radius: 5px; font-size: 12px; margin: 3px; font-weight: 600;
+    }
+    .empty-state {
+      text-align: center; padding: 34px 18px; background: #fff; border: 1px dashed #94a3b8;
+      border-radius: 10px; color: var(--muted); font-size: 14px;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .no-print, .toolbar, .main-tabs, .poz-actions, .poz-checkbox { display: none !important; }
+      .poz-card { break-inside: avoid; border: 1.5px solid #000; box-shadow: none; margin-bottom: 14px; }
+      .poz-card.unchecked-print { display: none !important; }
+      .app-header { border: 1.5px solid #000; box-shadow: none; }
+    }
+  </style>
 </head>
 <body>
-<main>
-<h2>قارئ البروفيلات والطلبيات وطريقة القص – V7</h2>
+<div class="container">
+  <header class="app-header">
+    <div class="company-brand">
+      <img id="headerLogo" class="company-logo" alt="Logo" />
+      <div class="company-info">
+        <h1 id="headerCompanyName">TEMA ALÜMİNYUM SİSTEMLERİ</h1>
+        <p id="headerCompanyAddress">İstanbul / Türkiye</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div class="badge-version">BİRLEŞİK SİSTEM - ÖLÇÜ, OCR & KESİM</div>
+      <div class="date-text" id="todayDate"></div>
+    </div>
+  </header>
 
-<div class="card">
-<div class="settings">
-  <div>
-    <label for="stockLength">طول القضيب القياسي (cm)</label>
-    <select id="stockLength">
-      <option value="auto">Otomatik (700 / 650 / 600)</option>
-      <option value="7000">700 cm (7 m)</option>
-      <option value="6500">650 cm (6.5 m)</option>
-      <option value="6000">600 cm (6 m)</option>
-    </select>
+  <div class="toolbar no-print">
+    <div class="btn-group">
+      <button type="button" class="btn-outline" onclick="openSettings()">⚙️ Ayarlar</button>
+      <button type="button" class="btn-outline" id="toggleTotalColBtn" onclick="toggleTotalCol()">👁️ Toplam Ölçü (m): Açık</button>
+      <button type="button" class="btn-outline" onclick="toggleSelectAll()">☑️ Tümünü Seç / Kaldır</button>
+    </div>
+    <div class="btn-group">
+      <button type="button" class="btn-primary" onclick="window.print()">🖨️ Yazdır / PDF</button>
+      <button type="button" class="btn-danger" onclick="resetEverything()">🗑️ Tümünü Temizle</button>
+    </div>
   </div>
-  <div>
-    <label for="blade">المنشار (mm)</label>
-    <input id="blade" type="number" value="4" min="0">
+
+  <div class="main-tabs no-print">
+    <button type="button" class="main-tab-btn active" data-pane="paneMeasure">1. Ölçü & Poz (Tema V1)</button>
+    <button type="button" class="main-tab-btn" data-pane="paneOcr">2. Resimden OCR Tablo</button>
+    <button type="button" class="main-tab-btn" data-pane="panePlan">3. Sipariş Özeti & Kesim Planı</button>
+  </div>
+
+  <!-- PANE 1: TEMA V1 MEASURE & POZ -->
+  <section id="paneMeasure" class="main-pane active">
+    <div class="panel no-print">
+      <div class="input-grid">
+        <div class="field">
+          <label for="inSystem">Sistem Tipi</label>
+          <select id="inSystem">
+            <option value="2lu">2'lü Sürme Sistem (3 Kanallı)</option>
+            <option value="3lu">3'lü Sürme Sistem (3 Kanallı)</option>
+            <option value="3+3lu">3+3'lü Sürme Sistem (3 Kanallı)</option>
+            <option value="4lu">4'lü Sürme Sistem (4 Kanallı)</option>
+            <option value="4+4lu" selected>4+4'lü Sürme Sistem (4 Kanallı)</option>
+            <option value="esiksiz_2lu">Eşiksiz 2'lü Sürme Sistem (3 Kanallı)</option>
+            <option value="esiksiz_3lu">Eşiksiz 3'lü Sürme Sistem (3 Kanallı)</option>
+            <option value="esiksiz_4lu">Eşiksiz 4'lü Sürme Sistem (4 Kanallı)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inColor">Alüminyum Rengi</label>
+          <select id="inColor"></select>
+        </div>
+        <div class="field">
+          <label for="inWidth">Genişlik (mm)</label>
+          <input type="number" id="inWidth" placeholder="3000" min="100" />
+        </div>
+        <div class="field">
+          <label for="inHeight">Yükseklik (mm)</label>
+          <input type="number" id="inHeight" placeholder="2500" min="100" />
+        </div>
+        <div class="field">
+          <label for="inQty">Adet</label>
+          <input type="number" id="inQty" placeholder="1" min="1" />
+        </div>
+        <div>
+          <button type="button" class="btn-primary" style="height:37px; width:100%; justify-content:center;" onclick="addPoz()">➕ Poz Ekle</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar no-print">
+      <span style="font-size:13px; color:var(--muted); font-weight:600;">Seçili pozlar otomatik olarak "3. Sipariş Özeti & Kesim Planı" sekmesine aktarılır.</span>
+      <div class="btn-group">
+        <button type="button" class="btn-accent" onclick="copySelectedPoz()">📋 Poz Listesi Kopyala</button>
+        <button type="button" class="btn-success" onclick="shareSelectedPoz()">📤 Paylaş</button>
+        <button type="button" class="btn-primary" onclick="switchPane('panePlan')">➡️ Kesim Planına Git</button>
+      </div>
+    </div>
+
+    <div id="pozContainer"></div>
+  </section>
+
+  <!-- PANE 2: OCR READER -->
+  <section id="paneOcr" class="main-pane">
+    <div class="panel no-print">
+      <div class="btn-group" style="margin-bottom:10px;">
+        <label class="file-btn btn-primary" for="ocrFile">📷 Resim Seç (OCR #1, #2...)</label>
+        <input id="ocrFile" type="file" accept="image/*" style="display:none;" />
+        <button type="button" id="ocrPanBtn" class="btn-success" onclick="setOcrMode('pan')">✋ Kaydır</button>
+        <button type="button" id="ocrSelectBtn" class="btn-outline" onclick="setOcrMode('select')">⬚ Alan Seç</button>
+        <button type="button" class="btn-outline" onclick="ocrFit()">⤢ Sığdır</button>
+        <button type="button" class="btn-outline" onclick="ocrZoom(1.25)">＋</button>
+        <button type="button" class="btn-outline" onclick="ocrZoom(0.8)">－</button>
+        <button type="button" class="btn-danger" onclick="ocrClearSel()">✖ Seçimi Sil</button>
+      </div>
+      <div style="font-size:12px; color:var(--muted);">
+        İpucu: Profil çizim sütununu (Profil Kodu şekli) dışarıda bırakıp kod, ad, kesim ölçüsü ve adet sütunlarını seçerseniz okuma doğruluğu en yüksek seviyede olur.
+      </div>
+      <div id="stage"><canvas id="canvas"></canvas></div>
+      <div id="ocrStatus">Başlamak için bir tablo resmi seçin.</div>
+      <div class="btn-group" style="margin-top:10px;">
+        <button type="button" id="ocrExtractBtn" class="btn-success" onclick="runOcrExtract()">🔍 Seçili Alanı Oku ve Ekle</button>
+      </div>
+      <div id="sheetsStrip" class="sheets-strip"></div>
+    </div>
+
+    <div class="panel no-print">
+      <h3 style="margin:0 0 8px; font-size:14px; color:var(--primary);">Seçili Alan Önizleme</h3>
+      <canvas id="crop"></canvas>
+    </div>
+
+    <div class="panel no-print">
+      <h3 style="margin:0 0 8px; font-size:14px; color:var(--primary);">Ham OCR Metni</h3>
+      <textarea id="ocrRaw" placeholder="Okunan metin burada görünür..."></textarea>
+      <div class="btn-group" style="margin-top:8px;">
+        <button type="button" class="btn-warn" onclick="reparseRawText()">↻ Metni Yeni OCR Sayfası Olarak Ayrıştır</button>
+        <button type="button" class="btn-outline" onclick="copyRawText()">📋 Ham Metni Kopyala</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin:0 0 8px; font-size:14px; color:var(--primary);">OCR Profil Satırları (Düzenlenebilir)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Kaynak</th>
+              <th>Renk</th>
+              <th>CODE</th>
+              <th>NAME</th>
+              <th>LENGTH_MM</th>
+              <th>QTY</th>
+              <th>Sil</th>
+            </tr>
+          </thead>
+          <tbody id="ocrRowsBody"></tbody>
+        </table>
+      </div>
+      <div style="font-size:12px; color:var(--muted); margin-top:6px;">
+        Sarı satırlar eksik veya mantıklı aralık dışındadır (Uzunluk: 200–6500 mm, Adet: 1–50). Düzenlendiğinde otomatik olarak Sipariş ve Kesim Planına dahil edilir.
+      </div>
+    </div>
+  </section>
+
+  <!-- PANE 3: COMBINED ORDER & CUT PLAN -->
+  <section id="panePlan" class="main-pane">
+    <div class="panel no-print">
+      <div class="cut-settings-grid">
+        <div class="field">
+          <label for="stockLength">Standart Boy Uzunluğu (cm)</label>
+          <select id="stockLength" onchange="renderCombinedOutputs()">
+            <option value="auto">Otomatik (700 / 650 / 600 cm)</option>
+            <option value="7000">700 cm (7 m)</option>
+            <option value="6500">650 cm (6.5 m)</option>
+            <option value="6000">600 cm (6 m)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="bladeMm">Testere Payı (mm)</label>
+          <input id="bladeMm" type="number" value="4" min="0" onchange="renderCombinedOutputs()" />
+        </div>
+      </div>
+      <div class="btn-group" style="margin-top:10px;">
+        <button type="button" class="btn-success" onclick="copyTextValue(lastOrderText, 'Sipariş özeti kopyalandı!')">📋 Sipariş Özetini Kopyala</button>
+        <button type="button" class="btn-accent" onclick="copyTextValue(lastCutText, 'Kesim planı kopyalandı!')">📋 Kesim Planını Kopyala</button>
+        <button type="button" class="btn-primary" onclick="sharePlan()">📤 Paylaş</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin:0 0 8px; font-size:15px; color:var(--primary);">Sipariş Özeti (Seçili Pozlar + Geçerli OCR Satırları)</h3>
+      <div id="orderSummaryBar" class="summary-bar">Henüz hesaplanacak geçerli profil parçası yok.</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Renk</th>
+              <th>CODE</th>
+              <th>Şekil</th>
+              <th>NAME</th>
+              <th>Toplam Boy</th>
+            </tr>
+          </thead>
+          <tbody id="orderRowsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin:0 0 8px; font-size:15px; color:var(--primary);">Detaylı Kesim Planı (Boy Bazında)</h3>
+      <div id="cutContainer"></div>
+    </div>
+  </section>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 style="margin:0; font-size:18px; color:var(--primary);">⚙️ Program Ayarları</h2>
+      <button type="button" class="btn-outline" onclick="closeSettings()">✖ Kapat</button>
+    </div>
+
+    <div class="modal-section">
+      <h3>1. Firma Bilgileri & Logo</h3>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+        <div class="field">
+          <label for="setCompanyName">Firma Adı</label>
+          <input type="text" id="setCompanyName" placeholder="Firma Adı" />
+        </div>
+        <div class="field">
+          <label for="setCompanyAddress">Firma Adresi / Telefon</label>
+          <input type="text" id="setCompanyAddress" placeholder="Adres / İletişim" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="logoUploadInput">Firma Logosu Yükle</label>
+        <input id="logoUploadInput" type="file" accept="image/*" onchange="uploadLogo(event)" />
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <h3>2. Alüminyum Renk Listesi (Kod & Ad)</h3>
+      <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+        <input type="text" id="newColorCode" placeholder="Renk Kodu (örn: 7021)" style="padding:7px; border:1px solid var(--border); border-radius:6px;" />
+        <input type="text" id="newColorName" placeholder="Renk Adı (örn: Siyah Gri)" style="padding:7px; border:1px solid var(--border); border-radius:6px; flex:1;" />
+        <button type="button" class="btn-primary" onclick="addColor()">➕ Renk Ekle</button>
+      </div>
+      <div id="settingsColorList"></div>
+    </div>
+
+    <div class="modal-section">
+      <h3>3. Profil Kesit Şekilleri (Otomatik Çizim / Özel Resim)</h3>
+      <div class="prof-setting-grid" id="settingsProfileList"></div>
+    </div>
+
+    <div class="modal-section" style="margin-bottom:0;">
+      <h3>4. Yedekleme & Veri Aktarımı (.json)</h3>
+      <div class="btn-group">
+        <button type="button" class="btn-primary" onclick="exportBackup()">💾 Yedeği Dışa Aktar (.json)</button>
+        <label class="file-btn btn-outline">
+          📂 Yedeği İçe Aktar
+          <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
+        </label>
+        <button type="button" class="btn-success" style="margin-left:auto;" onclick="saveCompanyAndClose()">✅ Kaydet ve Kapat</button>
+      </div>
+    </div>
   </div>
 </div>
-
-<label class="upload" for="file">اختيار صورة ورقة جديدة (تُضاف برقم #1، #2...)</label>
-<input id="file" type="file" accept="image/*">
-
-<div class="controls">
-<button id="pan" class="green" type="button">تحريك</button>
-<button id="select" class="orange" type="button">تحديد</button>
-<button id="fit" class="gray" type="button">ملاءمة الصورة</button>
-</div>
-
-<div class="controls">
-<button id="plus" type="button">＋ تكبير</button>
-<button id="minus" type="button">－ تصغير</button>
-<button id="clear" class="red" type="button">إلغاء التحديد</button>
-</div>
-
-<small>
-وضع التحريك: اسحب الصورة بإصبعك بحرية حتى الأطراف.
-وضع التحديد: اسحب مستطيلاً حول الجدول ثم اضغط استخراج لإضافتها كـ #1 أو #2.
-</small>
-
-<div id="stage">
-<canvas id="canvas"></canvas>
-</div>
-
-<div id="status">اختر صورة للبدء.</div>
-
-<button id="extract" class="green" type="button" style="width:100%;margin-top:10px">
-استخراج وإضافة الورقة الحالية
-</button>
-
-<div id="sheetsStrip" class="sheets-strip"></div>
-</div>
-
-<div class="card">
-<h3>معاينة المنطقة المحددة</h3>
-<canvas id="crop"></canvas>
-</div>
-
-<div class="card">
-<h3>النص الخام المستخرج</h3>
-<textarea id="raw" placeholder="النص المستخرج سيظهر هنا"></textarea>
-<div class="controls" style="grid-template-columns:1fr 1fr">
-  <button id="reparse" class="orange" type="button">إعادة فرز النص كـ ورقة</button>
-  <button id="copy" type="button">نسخ النص</button>
-</div>
-</div>
-
-<div class="card">
-<h3>نتائج البروفيلات المدمجة (مع إمكانية التعديل)</h3>
-<div class="scroll">
-<table>
-<thead>
-<tr>
-<th>ورقة</th>
-<th>اللون</th>
-<th>CODE</th>
-<th>NAME</th>
-<th>LENGTH_MM</th>
-<th>QTY</th>
-<th>حذف</th>
-</tr>
-</thead>
-<tbody id="rows"></tbody>
-</table>
-</div>
-<small>الصفوف الملوّنة بالأصفر خارج المدى المنطقي (الطول 200–6500 مم، العدد 1–50) ولا تدخل في الطلبية قبل تعديلها.</small>
-</div>
-
-<div class="card" id="outputCard">
-<div class="tabs no-print">
-  <button type="button" class="tab-btn active" data-tab="orderPane">الطلبية (Sipariş Özeti)</button>
-  <button type="button" class="tab-btn" data-tab="cutPane">طريقة القص (Kesim Planı)</button>
-</div>
-
-<div id="orderPane" class="tab-pane active">
-  <h3>ملخص الطلبية (Sipariş Özeti)</h3>
-  <div id="orderSummary" class="summary"></div>
-  <div class="scroll">
-  <table>
-  <thead>
-  <tr>
-  <th>اللون</th>
-  <th>CODE</th>
-  <th>NAME</th>
-  <th>الكمية المطلوبة</th>
-  </tr>
-  </thead>
-  <tbody id="orderRows"></tbody>
-  </table>
-  </div>
-</div>
-
-<div id="cutPane" class="tab-pane">
-  <h3>طريقة القص التفصيلية (Kesim Planı)</h3>
-  <div id="cutSummary" class="summary"></div>
-  <div id="cutContainer"></div>
-</div>
-
-<div class="actions-3 no-print">
-  <button id="copyActive" class="green" type="button">نسخ</button>
-  <button id="shareActive" class="purple" type="button">مشاركة</button>
-  <button id="printActive" class="gray" type="button">طباعة</button>
-</div>
-<button id="resetAll" class="red no-print" type="button" style="width:100%;margin-top:8px">مسح جميع الأوراق والبدء من جديد</button>
-</div>
-</main>
 
 <script>
-const CDN_HOST = ['cdn', 'jsdelivr', 'net'].join('.');
-const WORKER_URL = 'https://' + CDN_HOST + '/npm/tesseract.js@5.1.1/dist/worker.min.js';
-const CORE_URL = 'https://' + CDN_HOST + '/npm/tesseract.js-core@5.1.0';
-const LANG_URL = 'https://' + ['tessdata', 'projectnaptha', 'com'].join('.') + '/4.0.0';
+  const STORAGE_KEY = 'tema_merged_v1_ocr_data';
+  const NO_COLOR_LABEL = 'Renksiz';
 
-const SHEET_COLORS = [
-  '#2563eb', '#16a34a', '#d97706', '#9333ea',
-  '#e11d48', '#0891b2', '#65a30d', '#c2410c'
-];
+  const DEFAULT_COLORS = [
+    { code: '9016', name: 'Beyaz' },
+    { code: '7016', name: 'Antrasit Gri' },
+    { code: '9005', name: 'Siyah' },
+    { code: 'NATÜREL', name: 'Natürel Eloksal' },
+    { code: 'BRONZ', name: 'Bronz Eloksal' },
+    { code: 'AHŞAP-1', name: 'Altın Meşe' },
+    { code: 'AHŞAP-2', name: 'Ceviz' },
+    { code: '1013', name: 'Krem' },
+    { code: '9006', name: 'Metalik Gri' }
+  ];
 
-const WHITELIST = [
-  'T.2354',
-  'T.2355',
-  'T.2356',
-  'T.2357',
-  'T.2358',
-  'T.2361',
-  'T.2362',
-  'T.2363',
-  'T.2367'
-];
-const WHITELIST_SET = new Set(WHITELIST);
-
-const names = {
-  'T.2354': 'YAN KASA İÇ PROFİLİ',
-  'T.2355': 'CAM BAZASI',
-  'T.2356': 'ÇEKME BAZA PROFİLİ',
-  'T.2357': 'TEK TARAFLI TUTAMAK',
-  'T.2358': 'ÇİFT TARAFLI TUTAMAK',
-  'T.2361': '4 KANALLI ÜST KASA',
-  'T.2362': '4 KANALLI ALT KASA',
-  'T.2363': '4 KANALLI YAN KASA',
-  'T.2367': 'SÜRME İSPANYOLET PROFİLİ'
-};
-
-const TRIPLE_SET = new Set(['T.2357', 'T.2358', 'T.2367']);
-const TRIPLE_CODE = 'T.2357 / T.2358 / T.2367';
-const TRIPLE_NAME = names['T.2357'] + ' / ' + names['T.2358'] + ' / ' + names['T.2367'];
-const NO_COLOR_LABEL = 'بدون لون';
-
-const RESERVED_COLOR_WORDS = [
-  'ADET', 'SİSTEM', 'SISTEM', 'TARİHİ', 'TARIHI', 'TARİH', 'TARIH',
-  'ALAN', 'NUMARAS', 'NUMARASI', 'ADI', 'MÜŞTERİ', 'MUSTERI',
-  'BOYA', 'KODU', 'COLOR', 'SİPARİŞ', 'SIPARIS', 'TESLİM', 'TESLIM'
-];
-
-const stage = document.getElementById('stage');
-const canvas = document.getElementById('canvas');
-const ctx = canvas.getContext('2d');
-const crop = document.getElementById('crop');
-const cctx = crop.getContext('2d');
-const status = document.getElementById('status');
-const raw = document.getElementById('raw');
-
-let img = null;
-let mode = 'pan';
-let zoom = 1;
-let offsetX = 0, offsetY = 0;
-let selection = null;
-let dragging = false;
-let start = null;
-let last = null;
-let worker = null;
-
-let sheets = [];
-let nextSheetSeq = 1;
-let parsedItems = [];
-let activeTab = 'orderPane';
-let lastOrderText = '';
-let lastCutText = '';
-
-function sheetColor(seq) {
-  return SHEET_COLORS[(seq - 1) % SHEET_COLORS.length];
-}
-
-function resize() {
-  const r = stage.getBoundingClientRect();
-  if (!r.width || !r.height) return;
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = Math.round(r.width * dpr);
-  canvas.height = Math.round(r.height * dpr);
-  canvas.style.width = r.width + 'px';
-  canvas.style.height = r.height + 'px';
-  draw();
-}
-
-window.addEventListener('resize', () => {
-  if (img) resize();
-});
-
-function baseScale() {
-  if (!img) return 1;
-  const r = stage.getBoundingClientRect();
-  return Math.min(r.width / img.width, r.height / img.height);
-}
-
-function dimensions() {
-  const s = baseScale() * zoom;
-  return { s, w: img.width * s, h: img.height * s };
-}
-
-function clamp() {
-  if (!img) return;
-  const d = dimensions();
-  const r = stage.getBoundingClientRect();
-  const pad = 48;
-
-  if (d.w <= r.width) {
-    offsetX = (r.width - d.w) / 2;
-  } else {
-    offsetX = Math.min(pad, Math.max(r.width - d.w - pad, offsetX));
-  }
-
-  if (d.h <= r.height) {
-    offsetY = (r.height - d.h) / 2;
-  } else {
-    offsetY = Math.min(pad, Math.max(r.height - d.h - pad, offsetY));
-  }
-}
-
-function draw() {
-  if (!img) {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    return;
-  }
-  const dpr = window.devicePixelRatio || 1;
-  const d = dimensions();
-  clamp();
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const r = stage.getBoundingClientRect();
-  ctx.clearRect(0, 0, r.width, r.height);
-  ctx.fillStyle = '#080d18';
-  ctx.fillRect(0, 0, r.width, r.height);
-  ctx.drawImage(img, offsetX, offsetY, d.w, d.h);
-
-  if (selection) {
-    const x = offsetX + selection.x * d.s;
-    const y = offsetY + selection.y * d.s;
-    const w = selection.w * d.s;
-    const h = selection.h * d.s;
-    ctx.fillStyle = 'rgba(34,197,94,.16)';
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = '#22c55e';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, w, h);
-    ctx.fillStyle = '#22c55e';
-    ctx.font = 'bold 13px Arial';
-    ctx.fillText('منطقة القراءة', Math.max(4, x + 5), Math.max(15, y + 18));
-  }
-}
-
-function screenPoint(e) {
-  const r = stage.getBoundingClientRect();
-  return { x: e.clientX - r.left, y: e.clientY - r.top };
-}
-
-function imagePoint(p) {
-  const d = dimensions();
-  return {
-    x: (p.x - offsetX) / d.s,
-    y: (p.y - offsetY) / d.s
+  const PROFILE_NAMES = {
+    'T.2351': '3 KANALLI ÜST KASA',
+    'T.2352': '3 KANALLI ALT KASA',
+    'T.2353': '3 KANALLI YAN KASA',
+    'T.2354': 'YAN DİKME KANALI',
+    'T.2355': 'ISICAM ALT BAZA',
+    'T.2356': 'ISICAM ÇEKME BAZA',
+    'T.2357': 'TEK TARAFLI TUTAMAK',
+    'T.2358': 'ÇİFT TARAFLI TUTAMAK',
+    'T.2359': 'ORTA BİRLEŞİM PROFİLİ',
+    'T.2360': 'KÖŞE DÖNÜŞ PROFİLİ',
+    'T.2361': '4 KANALLI ÜST KASA',
+    'T.2362': '4 KANALLI ALT KASA',
+    'T.2363': '4 KANALLI YAN KASA',
+    'T.2365': '3 KANALLI EŞİKSİZ ALT KASA',
+    'T.2366': '4 KANALLI EŞİKSİZ ALT KASA',
+    'T.2367': 'SÜRME İSPANYOLET PROFİLİ'
   };
-}
 
-function setMode(m) {
-  mode = m;
-  document.getElementById('pan').className = m === 'pan' ? 'green' : 'gray';
-  document.getElementById('select').className = m === 'select' ? 'orange' : 'gray';
-  status.textContent = m === 'pan'
-    ? 'وضع التحريك: اسحب الصورة بإصبعك للأعلى أو الأسفل أو الجوانب.'
-    : 'وضع التحديد: اسحب مستطيلاً حول جدول البروفيلات.';
-}
+  const WHITELIST = Object.keys(PROFILE_NAMES);
+  const WHITELIST_SET = new Set(WHITELIST);
+  const TRIPLE_SET = new Set(['T.2357', 'T.2358', 'T.2367']);
+  const TRIPLE_CODE = 'T.2357 / T.2358 / T.2367';
+  const TRIPLE_NAME = 'ISICAM TEKLİ TUTAMAK';
 
-document.getElementById('pan').onclick = () => setMode('pan');
-document.getElementById('select').onclick = () => setMode('select');
+  const SETTINGS_PROFILE_CODES = [
+    { code: 'T.2351', name: '3 KANALLI ÜST KASA' },
+    { code: 'T.2352', name: '3 KANALLI ALT KASA' },
+    { code: 'T.2353', name: '3 KANALLI YAN KASA' },
+    { code: 'T.2354', name: 'YAN DİKME KANALI' },
+    { code: 'T.2355', name: 'ISICAM ALT BAZA' },
+    { code: 'T.2356', name: 'ISICAM ÇEKME BAZA' },
+    { code: TRIPLE_CODE, name: TRIPLE_NAME },
+    { code: 'T.2359', name: 'ORTA BİRLEŞİM PROFİLİ' },
+    { code: 'T.2360', name: 'KÖŞE DÖNÜŞ PROFİLİ' },
+    { code: 'T.2361', name: '4 KANALLI ÜST KASA' },
+    { code: 'T.2362', name: '4 KANALLI ALT KASA' },
+    { code: 'T.2363', name: '4 KANALLI YAN KASA' },
+    { code: 'T.2365', name: '3 KANALLI EŞİKSİZ ALT KASA' },
+    { code: 'T.2366', name: '4 KANALLI EŞİKSİZ ALT KASA' }
+  ];
 
-canvas.addEventListener('pointerdown', e => {
-  if (!img) return;
-  e.preventDefault();
-  canvas.setPointerCapture(e.pointerId);
-  const p = screenPoint(e);
-  last = p;
-  if (mode === 'pan') {
-    dragging = true;
-  } else {
-    start = imagePoint(p);
-    selection = { x: start.x, y: start.y, w: 0, h: 0 };
-    dragging = true;
-    draw();
+  const SYSTEM_LABELS = {
+    '2lu': "2'lü Sürme Sistem (3 Kanallı)",
+    '3lu': "3'lü Sürme Sistem (3 Kanallı)",
+    '3+3lu': "3+3'lü Sürme Sistem (3 Kanallı)",
+    '4lu': "4'lü Sürme Sistem (4 Kanallı)",
+    '4+4lu': "4+4'lü Sürme Sistem (4 Kanallı)",
+    'esiksiz_2lu': "Eşiksiz 2'lü Sürme Sistem (3 Kanallı)",
+    'esiksiz_3lu': "Eşiksiz 3'lü Sürme Sistem (3 Kanallı)",
+    'esiksiz_4lu': "Eşiksiz 4'lü Sürme Sistem (4 Kanallı)"
+  };
+
+  const RESERVED_COLOR_WORDS = [
+    'ADET', 'SİSTEM', 'SISTEM', 'TARİHİ', 'TARIHI', 'TARİH', 'TARIH',
+    'ALAN', 'NUMARAS', 'NUMARASI', 'ADI', 'MÜŞTERİ', 'MUSTERI',
+    'BOYA', 'KODU', 'COLOR', 'RENK', 'SİPARİŞ', 'SIPARIS', 'TESLİM', 'TESLIM'
+  ];
+
+  const SHEET_COLORS = ['#0284c7', '#16a34a', '#d97706', '#9333ea', '#e11d48', '#0891b2', '#65a30d'];
+
+  let state = {
+    companyName: 'TEMA ALÜMİNYUM SİSTEMLERİ',
+    companyAddress: 'İstanbul / Türkiye',
+    companyLogo: '',
+    colors: [...DEFAULT_COLORS],
+    customImages: {},
+    showTotalCol: true,
+    pozList: [],
+    ocrSheets: [],
+    ocrItems: [],
+    nextOcrSeq: 1
+  };
+
+  let lastOrderText = '';
+  let lastCutText = '';
+
+  function normalizeProfileCode(code) {
+    const clean = String(code || '').trim().toUpperCase();
+    if (clean === 'T.2357 / 58 / 67' || TRIPLE_SET.has(clean)) return TRIPLE_CODE;
+    return clean;
   }
-});
 
-canvas.addEventListener('pointermove', e => {
-  if (!dragging) return;
-  e.preventDefault();
-  const p = screenPoint(e);
-  if (mode === 'pan') {
-    offsetX += p.x - last.x;
-    offsetY += p.y - last.y;
-    last = p;
-    clamp();
-  } else {
-    const q = imagePoint(p);
-    const x = Math.max(0, Math.min(img.width, Math.min(start.x, q.x)));
-    const y = Math.max(0, Math.min(img.height, Math.min(start.y, q.y)));
-    const right = Math.max(0, Math.min(img.width, Math.max(start.x, q.x)));
-    const bottom = Math.max(0, Math.min(img.height, Math.max(start.y, q.y)));
-    selection = { x, y, w: right - x, h: bottom - y };
+  function getProfileVisual(code) {
+    const norm = normalizeProfileCode(code);
+    const custom = state.customImages[norm] || (norm === TRIPLE_CODE ? state.customImages['T.2357 / 58 / 67'] : '');
+    if (custom) return `<img src="${custom}" alt="${norm}" />`;
+    const label = norm.split(' ')[0];
+    return `<svg viewBox="0 0 80 56" xmlns="http://w3.org">
+      <rect x="6" y="8" width="68" height="40" rx="3" fill="#e2e8f0" stroke="#1e3a8a" stroke-width="2"/>
+      <path d="M14 48 V18 H26 V48 M34 48 V18 H46 V48 M54 48 V18 H66 V48" fill="none" stroke="#334155" stroke-width="2"/>
+      <text x="40" y="15" font-size="8" font-weight="bold" text-anchor="middle" fill="#1e3a8a">${label}</text>
+    </svg>`;
   }
-  draw();
-});
 
-function stopDrag() {
-  if (!dragging) return;
-  dragging = false;
-  if (mode === 'select' && selection) {
-    if (selection.w < 15 || selection.h < 15) {
-      selection = null;
-      status.textContent = 'التحديد صغير جداً. حاول مرة أخرى.';
+  function getDefaultLogoSvg() {
+    const svg = '<svg xmlns="http://w3.org" viewBox="0 0 80 80"><rect width="80" height="80" rx="12" fill="#1e3a8a"/><text x="40" y="48" font-family="Arial" font-size="22" font-weight="bold" fill="#fff" text-anchor="middle">TEMA</text></svg>';
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        state = { ...state, ...parsed };
+      }
+    } catch (_) {}
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  function switchPane(paneId) {
+    document.querySelectorAll('.main-tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.pane === paneId);
+    });
+    document.querySelectorAll('.main-pane').forEach(pane => {
+      pane.classList.toggle('active', pane.id === paneId);
+    });
+    if (paneId === 'paneOcr' && ocrImg) ocrResize();
+    if (paneId === 'panePlan') renderCombinedOutputs();
+  }
+
+  document.querySelectorAll('.main-tab-btn').forEach(btn => {
+    btn.onclick = () => switchPane(btn.dataset.pane);
+  });
+
+  function calculateSystem(sys, W, H, Q) {
+    let rows = [];
+    let camW = 0, camH = 0, camQty = 0;
+
+    if (sys === '2lu') {
+      const baza = Math.round(((W - 206) / 2) * 10) / 10;
+      rows = [
+        { code: 'T.2352', name: 'ALT KASA', cut: W - 37, qty: 1 * Q },
+        { code: 'T.2351', name: 'ÜST KASA', cut: W - 37, qty: 1 * Q },
+        { code: 'T.2354', name: 'YAN DİKME KANALI', cut: H - 78, qty: 2 * Q },
+        { code: 'T.2353', name: 'YAN KASA', cut: H - 55, qty: 2 * Q },
+        { code: 'T.2355', name: 'ISICAM ALT BAZA', cut: baza, qty: 4 * Q },
+        { code: 'T.2356', name: 'ISICAM ÇEKME BAZA', cut: H - 43, qty: 2 * Q },
+        { code: TRIPLE_CODE, name: TRIPLE_NAME, cut: H - 102, qty: 2 * Q }
+      ];
+      camW = baza + 28; camH = H - 154; camQty = 2 * Q;
+    } else if (sys === '3lu') {
+      const baza = Math.round(((W - 244) / 3) * 10) / 10;
+      rows = [
+        { code: 'T.2352', name: 'ALT KASA', cut: W - 37, qty: 1 * Q },
+        { code: 'T.2351', name: 'ÜST KASA', cut: W - 37, qty: 1 * Q },
+        { code: 'T.2354', name: 'YAN DİKME KANALI', cut: H - 78, qty: 2 * Q },
+        { code: 'T.2353', name: 'YAN KASA', cut: H - 55, qty: 2 * Q },
+        { code: 'T.2355', name: 'ISICAM ALT BAZA', cut: baza, qty: 6 * Q },
+        { code: 'T.2356', name: 'ISICAM ÇEKME BAZA', cut: H - 43, qty: 4 * Q },
+        { code: TRIPLE_CODE, name: TRIPLE_NAME, cut: H - 102, qty: 2 * Q }
+      ];
+      camW = baza + 28; camH = H - 154; camQty = 3 * Q;
+    } else if (sys === '3+3lu') {
+      const baza = Math.round(((W - 407) / 6) * 10) / 10;
+      rows = [
+        { code: 'T.2352', name: 'ALT KASA', cut: W - 37, qty: 1 * Q },
+        { code: 'T.2351', name: 'ÜST KASA', cut: W - 37, qty: 1 * Q },
+        { code: 'T.2359', name: 'ORTA BİRLEŞİM PROFİLİ', cut: H - 17, qty: 1 * Q },
+        { code: 'T.2354', name: 'YAN DİKME KANALI', cut: H - 78, qty: 2 * Q },
+        { code: 'T.2353', name: 'YAN KASA', cut: H - 55, qty: 2 * Q },
+        { code: 'T.2355', name: 'ISICAM ALT BAZA', cut: baza, qty: 12 * Q },
+        { code: 'T.2356', name: 'ISICAM ÇEKME BAZA', cut: H - 43, qty: 8 * Q },
+        { code: TRIPLE_CODE, name: TRIPLE_NAME, cut: H - 102, qty: 4 * Q }
+      ];
+      camW = baza + 28; camH = H - 154; camQty = 6 * Q;
+    } else if (sys === '4lu') {
+      const baza = Math.round(((W - 272) / 4) * 10) / 10;
+      rows = [
+        { code: 'T.2362', name: 'ALT KASA', cut: W - 37, qty: 1 * Q },
+        { code: 'T.2361', name: 'ÜST KASA', cut: W - 37, qty: 1 * Q },
+        { code: 'T.2354', name: 'YAN DİKME KANALI', cut: H - 78, qty: 2 * Q },
+        { code: 'T.2363', name: 'YAN KASA', cut: H - 55, qty: 2 * Q },
+        { code: 'T.2355', name: 'ISICAM ALT BAZA', cut: baza, qty: 8 * Q },
+        { code: 'T.2356', name: 'ISICAM ÇEKME BAZA', cut: H - 43, qty: 6 * Q },
+        { code: TRIPLE_CODE, name: TRIPLE_NAME, cut: H - 102, qty: 2 * Q }
+      ];
+      camW = baza + 28; camH = H - 154; camQty = 4 * Q;
+    } else if (sys === '4+4lu') {
+      const baza = Math.round(((W - 472) / 8) * 10) / 10;
+      rows = [
+        { code: 'T.2362', name: 'ALT KASA', cut: W - 37, qty: 1 * Q },
+        { code: 'T.2361', name: 'ÜST KASA', cut: W - 37, qty: 1 * Q },
+        { code: 'T.2359', name: 'ORTA BİRLEŞİM PROFİLİ', cut: H - 17, qty: 1 * Q },
+        { code: 'T.2354', name: 'YAN DİKME KANALI', cut: H - 78, qty: 2 * Q },
+        { code: 'T.2363', name: 'YAN KASA', cut: H - 55, qty: 2 * Q },
+        { code: 'T.2355', name: 'ISICAM ALT BAZA', cut: baza, qty: 16 * Q },
+        { code: 'T.2356', name: 'ISICAM ÇEKME BAZA', cut: H - 43, qty: 12 * Q },
+        { code: TRIPLE_CODE, name: TRIPLE_NAME, cut: H - 102, qty: 4 * Q }
+      ];
+      camW = baza + 28; camH = H - 154; camQty = 8 * Q;
+    } else if (sys === 'esiksiz_2lu') {
+      const baza = Math.round(((W - 206) / 2) * 10) / 10;
+      rows = [
+        { code: 'T.2365', name: 'EŞİKSİZ ALT KASA', cut: W - 40, qty: 1 * Q },
+        { code: 'T.2351', name: 'ÜST KASA', cut: W - 37, qty: 1 * Q },
+        { code: 'T.2354', name: 'YAN DİKME KANALI', cut: H - 64, qty: 2 * Q },
+        { code: 'T.2353', name: 'YAN KASA', cut: H - 36, qty: 2 * Q },
+        { code: 'T.2355', name: 'ISICAM ALT BAZA', cut: baza, qty: 4 * Q },
+        { code: 'T.2356', name: 'ISICAM ÇEKME BAZA', cut: H - 34, qty: 2 * Q },
+        { code: TRIPLE_CODE, name: TRIPLE_NAME, cut: H - 93, qty: 2 * Q }
+      ];
+      camW = baza + 28; camH = H - 145; camQty = 2 * Q;
+    } else if (sys === 'esiksiz_3lu') {
+      const baza = Math.round(((W - 245) / 3) * 10) / 10;
+      rows = [
+        { code: 'T.2365', name: 'EŞİKSİZ ALT KASA', cut: W - 40, qty: 1 * Q },
+        { code: 'T.2351', name: 'ÜST KASA', cut: W - 37, qty: 1 * Q },
+        { code: 'T.2354', name: 'YAN DİKME KANALI', cut: H - 64, qty: 2 * Q },
+        { code: 'T.2353', name: 'YAN KASA', cut: H - 36, qty: 2 * Q },
+        { code: 'T.2355', name: 'ISICAM ALT BAZA', cut: baza, qty: 6 * Q },
+        { code: 'T.2356', name: 'ISICAM ÇEKME BAZA', cut: H - 34, qty: 4 * Q },
+        { code: TRIPLE_CODE, name: TRIPLE_NAME, cut: H - 93, qty: 2 * Q }
+      ];
+      camW = baza + 28; camH = H - 145; camQty = 3 * Q;
+    } else if (sys === 'esiksiz_4lu') {
+      const baza = Math.round(((W - 272) / 4) * 10) / 10;
+      rows = [
+        { code: 'T.2366', name: 'EŞİKSİZ ALT KASA', cut: W - 40, qty: 1 * Q },
+        { code: 'T.2361', name: 'ÜST KASA', cut: W - 37, qty: 1 * Q },
+        { code: 'T.2354', name: 'YAN DİKME KANALI', cut: H - 64, qty: 2 * Q },
+        { code: 'T.2363', name: 'YAN KASA', cut: H - 36, qty: 2 * Q },
+        { code: 'T.2355', name: 'ISICAM ALT BAZA', cut: baza, qty: 8 * Q },
+        { code: 'T.2356', name: 'ISICAM ÇEKME BAZA', cut: H - 34, qty: 6 * Q },
+        { code: TRIPLE_CODE, name: TRIPLE_NAME, cut: H - 93, qty: 2 * Q }
+      ];
+      camW = baza + 28; camH = H - 145; camQty = 4 * Q;
+    }
+    return { rows, cam: { w: camW, h: camH, qty: camQty } };
+  }
+
+  function renderHeader() {
+    document.getElementById('headerCompanyName').textContent = state.companyName || 'TEMA ALÜMİNYUM';
+    document.getElementById('headerCompanyAddress').textContent = state.companyAddress || '';
+    document.getElementById('headerLogo').src = state.companyLogo || getDefaultLogoSvg();
+    document.getElementById('todayDate').textContent = 'Tarih: ' + new Date().toLocaleDateString('tr-TR');
+    document.getElementById('toggleTotalColBtn').textContent = state.showTotalCol
+      ? '👁️ Toplam Ölçü (m): Açık'
+      : '🙈 Toplam Ölçü (m): Gizli';
+  }
+
+  function renderColorDropdown() {
+    const sel = document.getElementById('inColor');
+    const prev = sel.value;
+    sel.innerHTML = state.colors.map(c => {
+      const label = `${c.code} - ${c.name}`;
+      return `<option value="${label}">${label}</option>`;
+    }).join('');
+    if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+  }
+
+  function renderPozList() {
+    const container = document.getElementById('pozContainer');
+    if (!state.pozList.length) {
+      container.innerHTML = '<div class="empty-state">Henüz eklenmiş bir poz yok. Yukarıdan ölçüleri girip <strong>"Poz Ekle"</strong> butonuna basın veya 2. sekmeden OCR resmi okuyun.</div>';
+      return;
+    }
+    const colClass = state.showTotalCol ? '' : 'hide-col';
+    container.innerHTML = state.pozList.map((poz, idx) => {
+      const calc = calculateSystem(poz.sys, poz.width, poz.height, poz.qty);
+      const rowsHtml = calc.rows.map(r => {
+        const totalM = ((r.cut * r.qty) / 1000).toFixed(2);
+        return `<tr>
+          <td class="code-cell">${r.code}</td>
+          <td><div class="profile-img-box">${getProfileVisual(r.code)}</div></td>
+          <td class="name-cell">${r.name}</td>
+          <td><strong>${r.cut} mm</strong></td>
+          <td><strong>${r.qty}</strong></td>
+          <td class="${colClass}"><strong>${totalM} m</strong></td>
+        </tr>`;
+      }).join('');
+      return `<div class="poz-card ${poz.selected ? '' : 'unchecked-print'}">
+        <div class="poz-header">
+          <div class="poz-title-row">
+            <input type="checkbox" class="poz-checkbox" ${poz.selected ? 'checked' : ''} onchange="togglePozSelect(${idx})" />
+            <span class="poz-badge">Poz #${idx + 1}</span>
+            <span class="sys-main-title">Tema Isıcamlı Sürme Sistem</span>
+          </div>
+          <div class="poz-actions">
+            <button type="button" class="btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deletePoz(${idx})">🗑️ Sil</button>
+          </div>
+        </div>
+        <div class="poz-specs">
+          <span>Sistem: <strong>${SYSTEM_LABELS[poz.sys]}</strong></span>
+          <span>Genişlik: <strong>${poz.width} mm</strong></span>
+          <span>Yükseklik: <strong>${poz.height} mm</strong></span>
+          <span>Adet: <strong>${poz.qty}</strong></span>
+          <span>Renk: <strong>${poz.color}</strong></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Profil Kodu</th>
+                <th>Şekil</th>
+                <th>Profil Adı</th>
+                <th>Kesim Ölçüsü</th>
+                <th>Toplam Adet</th>
+                <th class="${colClass}">Toplam Ölçü</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table class="cam-table">
+            <thead>
+              <tr>
+                <th>Cam Tipi</th>
+                <th>Cam Genişlik</th>
+                <th>Cam Yükseklik</th>
+                <th>Toplam Cam Adedi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Isıcam (4+16+4)</strong></td>
+                <td><strong>${calc.cam.w} mm</strong></td>
+                <td><strong>${calc.cam.h} mm</strong></td>
+                <td><strong>${calc.cam.qty} Adet</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function addPoz() {
+    const sys = document.getElementById('inSystem').value;
+    const color = document.getElementById('inColor').value;
+    const width = parseFloat(document.getElementById('inWidth').value);
+    const height = parseFloat(document.getElementById('inHeight').value);
+    const qty = parseInt(document.getElementById('inQty').value, 10);
+    if (!width || !height || !qty || width <= 0 || height <= 0 || qty <= 0) {
+      alert('Lütfen Genişlik, Yükseklik ve Adet değerlerini giriniz.');
+      return;
+    }
+    state.pozList.push({ sys, color, width, height, qty, selected: true });
+    document.getElementById('inWidth').value = '';
+    document.getElementById('inHeight').value = '';
+    document.getElementById('inQty').value = '';
+    renderAll();
+  }
+
+  function deletePoz(idx) {
+    state.pozList.splice(idx, 1);
+    renderAll();
+  }
+
+  function togglePozSelect(idx) {
+    state.pozList[idx].selected = !state.pozList[idx].selected;
+    renderAll();
+  }
+
+  function toggleSelectAll() {
+    if (!state.pozList.length) return;
+    const allSel = state.pozList.every(p => p.selected);
+    state.pozList.forEach(p => { p.selected = !allSel; });
+    renderAll();
+  }
+
+  function toggleTotalCol() {
+    state.showTotalCol = !state.showTotalCol;
+    renderHeader();
+    renderPozList();
+    saveState();
+  }
+
+  function resetEverything() {
+    if (!confirm('Tüm pozlar ve OCR sayfaları silinecek. Emin misiniz?')) return;
+    state.pozList = [];
+    state.ocrSheets = [];
+    state.ocrItems = [];
+    state.nextOcrSeq = 1;
+    document.getElementById('ocrRaw').value = '';
+    renderAll();
+  }
+
+  function getSelectedPozText() {
+    const selected = state.pozList.map((p, i) => ({ ...p, no: i + 1 })).filter(p => p.selected);
+    if (!selected.length) return '';
+    const lines = [state.companyName + ' - Tema Isıcamlı Sürme Sistem', 'Tarih: ' + new Date().toLocaleDateString('tr-TR')];
+    selected.forEach(p => {
+      const calc = calculateSystem(p.sys, p.width, p.height, p.qty);
+      lines.push(`\n[POZ ${p.no}] ${SYSTEM_LABELS[p.sys]} | ${p.width}x${p.height} mm | Adet: ${p.qty} | ${p.color}`);
+      calc.rows.forEach(r => lines.push(`- ${r.code} (${r.name}): ${r.cut} mm x ${r.qty}`));
+      lines.push(`CAM: ${calc.cam.w} x ${calc.cam.h} mm x ${calc.cam.qty} Adet`);
+    });
+    return lines.join('\n');
+  }
+
+  function copySelectedPoz() {
+    copyTextValue(getSelectedPozText(), 'Seçili poz listesi kopyalandı!');
+  }
+
+  function shareSelectedPoz() {
+    const txt = getSelectedPozText();
+    if (!txt) { alert('Önce en az bir Poz seçin.'); return; }
+    if (navigator.share) {
+      navigator.share({ title: 'Tema Poz Listesi', text: txt }).catch(() => {});
     } else {
-      showCrop();
-      status.textContent = 'تم التحديد. اضغط زر استخراج وإضافة الورقة الحالية.';
+      copyTextValue(txt, 'Metin panoya kopyalandı!');
     }
   }
-  draw();
-}
-canvas.addEventListener('pointerup', stopDrag);
-canvas.addEventListener('pointercancel', stopDrag);
 
-function zoomAt(factor) {
-  if (!img) return;
-  const r = stage.getBoundingClientRect();
-  const center = { x: r.width / 2, y: r.height / 2 };
-  const before = imagePoint(center);
-  zoom = Math.max(0.15, Math.min(8, zoom * factor));
-  const d = dimensions();
-  offsetX = center.x - before.x * d.s;
-  offsetY = center.y - before.y * d.s;
-  clamp();
-  draw();
-}
+  /* OCR CANVAS & EXTRACTION */
+  const stage = document.getElementById('stage');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const crop = document.getElementById('crop');
+  const cctx = crop.getContext('2d');
+  const ocrStatus = document.getElementById('ocrStatus');
 
-document.getElementById('plus').onclick = () => zoomAt(1.25);
-document.getElementById('minus').onclick = () => zoomAt(0.8);
+  let ocrImg = null;
+  let ocrMode = 'pan';
+  let zoom = 1;
+  let offsetX = 0, offsetY = 0;
+  let selection = null;
+  let dragging = false;
+  let startPt = null;
+  let lastPt = null;
+  let worker = null;
 
-function fit() {
-  if (!img) return;
-  zoom = 1;
-  const d = dimensions();
-  const r = stage.getBoundingClientRect();
-  offsetX = (r.width - d.w) / 2;
-  offsetY = (r.height - d.h) / 2;
-  draw();
-}
+  function sheetColor(seq) {
+    return SHEET_COLORS[(seq - 1) % SHEET_COLORS.length];
+  }
 
-document.getElementById('fit').onclick = fit;
+  function ocrResize() {
+    const r = stage.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    canvas.style.width = r.width + 'px';
+    canvas.style.height = r.height + 'px';
+    ocrDraw();
+  }
 
-document.getElementById('clear').onclick = () => {
-  selection = null;
-  crop.width = 0;
-  crop.height = 0;
-  draw();
-  status.textContent = 'تم إلغاء التحديد.';
-};
+  function ocrDims() {
+    const r = stage.getBoundingClientRect();
+    const base = Math.min(r.width / ocrImg.width, r.height / ocrImg.height);
+    const s = base * zoom;
+    return { s, w: ocrImg.width * s, h: ocrImg.height * s };
+  }
 
-document.getElementById('file').onchange = e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const url = URL.createObjectURL(file);
-  const image = new Image();
-  image.onload = () => {
-    img = image;
-    selection = null;
+  function ocrClamp() {
+    if (!ocrImg) return;
+    const r = stage.getBoundingClientRect();
+    const d = ocrDims();
+    const pad = 48;
+    offsetX = d.w <= r.width ? (r.width - d.w) / 2 : Math.min(pad, Math.max(r.width - d.w - pad, offsetX));
+    offsetY = d.h <= r.height ? (r.height - d.h) / 2 : Math.min(pad, Math.max(r.height - d.h - pad, offsetY));
+  }
+
+  function ocrDraw() {
+    if (!ocrImg) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    const dpr = window.devicePixelRatio || 1;
+    const r = stage.getBoundingClientRect();
+    const d = ocrDims();
+    ocrClamp();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, r.width, r.height);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, r.width
+    ctx.fillRect(0, 0, r.width, r.height);
+    ctx.drawImage(ocrImg, offsetX, offsetY, d.w, d.h);
+    if (selection) {
+      const x = offsetX + selection.x * d.s;
+      const y = offsetY + selection.y * d.s;
+      const w = selection.w * d.s;
+      const h = selection.h * d.s;
+      ctx.fillStyle = 'rgba(22,163,74,0.18)';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, w, h);
+    }
+  }
+
+  function screenPt(e) {
+    const r = stage.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function imgPt(p) {
+    const d = ocrDims();
+    return { x: (p.x - offsetX) / d.s, y: (p.y - offsetY) / d.s };
+  }
+
+  function setOcrMode(m) {
+    ocrMode = m;
+    document.getElementById('ocrPanBtn').className = m === 'pan' ? 'btn-success' : 'btn-outline';
+    document.getElementById('ocrSelectBtn').className = m === 'select' ? 'btn-warn' : 'btn-outline';
+  }
+
+  function ocrZoom(factor) {
+    if (!ocrImg) return;
+    const r = stage.getBoundingClientRect();
+    const c = { x: r.width / 2, y: r.height / 2 };
+    const before = imgPt(c);
+    zoom = Math.max(0.2, Math.min(8, zoom * factor));
+    const d = ocrDims();
+    offsetX = c.x - before.x * d.s;
+    offsetY = c.y - before.y * d.s;
+    ocrDraw();
+  }
+
+  function ocrFit() {
+    if (!ocrImg) return;
     zoom = 1;
+    const r = stage.getBoundingClientRect();
+    const d = ocrDims();
+    offsetX = (r.width - d.w) / 2;
+    offsetY = (r.height - d.h) / 2;
+    ocrDraw();
+  }
+
+  function ocrClearSel() {
+    selection = null;
     crop.width = 0;
     crop.height = 0;
-    raw.value = '';
-    resize();
-    fit();
-    URL.revokeObjectURL(url);
-    status.textContent = 'الصورة جاهزة. انتقل إلى وضع التحديد واسحب مستطيلاً حول الجدول.';
-  };
-  image.onerror = () => {
-    URL.revokeObjectURL(url);
-    status.textContent = 'تعذر فتح الصورة.';
-  };
-  image.src = url;
-};
-
-function showCrop() {
-  if (!selection || !img) return;
-  const x = Math.max(0, Math.floor(selection.x));
-  const y = Math.max(0, Math.floor(selection.y));
-  const w = Math.min(img.width - x, Math.ceil(selection.w));
-  const h = Math.min(img.height - y, Math.ceil(selection.h));
-  if (w <= 0 || h <= 0) return;
-
-  crop.width = w;
-  crop.height = h;
-  cctx.fillStyle = '#ffffff';
-  cctx.fillRect(0, 0, w, h);
-  cctx.drawImage(img, x, y, w, h, 0, 0, w, h);
-}
-
-function softenLinesAndDarkenText(ctx2d, width, height) {
-  const imgData = ctx2d.getImageData(0, 0, width, height);
-  const d = imgData.data;
-  const total = width * height;
-  const gray = new Uint8Array(total);
-  const dark = new Uint8Array(total);
-  const isLine = new Uint8Array(total);
-
-  for (let i = 0; i < total; i++) {
-    const p = i * 4;
-    const g = Math.round(0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]);
-    gray[i] = g;
-    dark[i] = g < 185 ? 1 : 0;
+    ocrDraw();
   }
 
-  const minH = Math.max(40, Math.floor(width * 0.38));
-  for (let y = 0; y < height; y++) {
-    let run = 0;
-    for (let x = 0; x <= width; x++) {
-      if (x < width && dark[y * width + x]) {
-        run += 1;
+  function showCrop() {
+    if (!selection || !ocrImg) return;
+    const x = Math.max(0, Math.floor(selection.x));
+    const y = Math.max(0, Math.floor(selection.y));
+    const w = Math.min(ocrImg.width - x, Math.ceil(selection.w));
+    const h = Math.min(ocrImg.height - y, Math.ceil(selection.h));
+    if (w <= 0 || h <= 0) return;
+    crop.width = w;
+    crop.height = h;
+    cctx.fillStyle = '#ffffff';
+    cctx.fillRect(0, 0, w, h);
+    cctx.drawImage(ocrImg, x, y, w, h, 0, 0, w, h);
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (!ocrImg) return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    const p = screenPt(e);
+    lastPt = p;
+    dragging = true;
+    if (ocrMode === 'select') {
+      startPt = imgPt(p);
+      selection = { x: startPt.x, y: startPt.y, w: 0, h: 0 };
+      ocrDraw();
+    }
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    e.preventDefault();
+    const p = screenPt(e);
+    if (ocrMode === 'pan') {
+      offsetX += p.x - lastPt.x;
+      offsetY += p.y - lastPt.y;
+      lastPt = p;
+    } else {
+      const q = imgPt(p);
+      const x = Math.max(0, Math.min(ocrImg.width, Math.min(startPt.x, q.x)));
+      const y = Math.max(0, Math.min(ocrImg.height, Math.min(startPt.y, q.y)));
+      const right = Math.max(0, Math.min(ocrImg.width, Math.max(startPt.x, q.x)));
+      const bottom = Math.max(0, Math.min(ocrImg.height, Math.max(startPt.y, q.y)));
+      selection = { x, y, w: right - x, h: bottom - y };
+    }
+    ocrDraw();
+  });
+
+  function stopOcrDrag() {
+    if (!dragging) return;
+    dragging = false;
+    if (ocrMode === 'select' && selection) {
+      if (selection.w < 15 || selection.h < 15) {
+        selection = null;
       } else {
-        if (run >= minH) {
-          for (let k = x - run; k < x; k++) isLine[y * width + k] = 1;
-        }
-        run = 0;
+        showCrop();
+        ocrStatus.textContent = 'Alan seçildi. "Seçili Alanı Oku ve Ekle" butonuna basın.';
       }
     }
+    ocrDraw();
   }
+  canvas.addEventListener('pointerup', stopOcrDrag);
+  canvas.addEventListener('pointercancel', stopOcrDrag);
+  window.addEventListener('resize', () => { if (ocrImg) ocrResize(); });
 
-  const minV = Math.max(40, Math.floor(height * 0.38));
-  for (let x = 0; x < width; x++) {
-    let run = 0;
-    for (let y = 0; y <= height; y++) {
-      if (y < height && dark[y * width + x]) {
-        run += 1;
-      } else {
-        if (run >= minV) {
-          for (let k = y - run; k < y; k++) isLine[k * width + x] = 1;
+  document.getElementById('ocrFile').onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      ocrImg = image;
+      selection = null;
+      crop.width = 0;
+      crop.height = 0;
+      ocrResize();
+      ocrFit();
+      URL.revokeObjectURL(url);
+      ocrStatus.textContent = 'Resim hazır. "Alan Seç" moduna geçip tabloyu çerçeveleyin.';
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      ocrStatus.textContent = 'Resim açılamadı.';
+    };
+    image.src = url;
+  };
+
+  function softenLinesAndDarkenText(ctx2d, width, height) {
+    const imgData = ctx2d.getImageData(0, 0, width, height);
+    const d = imgData.data;
+    const total = width * height;
+    const gray = new Uint8Array(total);
+    const dark = new Uint8Array(total);
+    const isLine = new Uint8Array(total);
+
+    for (let i = 0; i < total; i++) {
+      const p = i * 4;
+      const g = Math.round(0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]);
+      gray[i] = g;
+      dark[i] = g < 185 ? 1 : 0;
+    }
+
+    const minH = Math.max(40, Math.floor(width * 0.38));
+    for (let y = 0; y < height; y++) {
+      let run = 0;
+      for (let x = 0; x <= width; x++) {
+        if (x < width && dark[y * width + x]) run += 1;
+        else {
+          if (run >= minH) {
+            for (let k = x - run; k < x; k++) isLine[y * width + k] = 1;
+          }
+          run = 0;
         }
-        run = 0;
       }
     }
-  }
 
-  for (let i = 0; i < total; i++) {
-    const p = i * 4;
-    let outVal = 255;
-    if (isLine[i]) {
-      outVal = 242;
-    } else if (gray[i] < 145) {
-      outVal = 0;
-    } else if (gray[i] < 190) {
-      outVal = Math.round((gray[i] - 145) * 4.5);
+    const minV = Math.max(40, Math.floor(height * 0.38));
+    for (let x = 0; x < width; x++) {
+      let run = 0;
+      for (let y = 0; y <= height; y++) {
+        if (y < height && dark[y * width + x]) run += 1;
+        else {
+          if (run >= minV) {
+            for (let k = y - run; k < y; k++) isLine[k * width + x] = 1;
+          }
+          run = 0;
+        }
+      }
     }
-    d[p] = outVal;
-    d[p + 1] = outVal;
-    d[p + 2] = outVal;
+
+    for (let i = 0; i < total; i++) {
+      const p = i * 4;
+      let out = 255;
+      if (isLine[i]) out = 242;
+      else if (gray[i] < 145) out = 0;
+      else if (gray[i] < 190) out = Math.round((gray[i] - 145) * 4.5);
+      d[p] = out; d[p + 1] = out; d[p + 2] = out;
+    }
+    ctx2d.putImageData(imgData, 0, 0);
   }
 
-  ctx2d.putImageData(imgData, 0, 0);
-}
+  function buildOcrCanvas() {
+    const out = document.createElement('canvas');
+    const scale = crop.width < 1800 ? Math.min(2.5, 1800 / crop.width) : 1;
+    out.width = Math.min(3200, Math.round(crop.width * scale));
+    out.height = Math.min(3200, Math.round(crop.height * scale));
+    const octx = out.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.fillStyle = '#ffffff';
+    octx.fillRect(0, 0, out.width, out.height);
+    octx.drawImage(crop, 0, 0, crop.width, crop.height, 0, 0, out.width, out.height);
+    softenLinesAndDarkenText(octx, out.width, out.height);
+    return out;
+  }
 
-function buildOcrCanvas() {
-  const ocrCanvas = document.createElement('canvas');
-  const scale = crop.width < 1800 ? Math.min(2.5, 1800 / crop.width) : 1;
-  ocrCanvas.width = Math.min(3200, Math.round(crop.width * scale));
-  ocrCanvas.height = Math.min(3200, Math.round(crop.height * scale));
-  const octx = ocrCanvas.getContext('2d');
-  octx.imageSmoothingEnabled = true;
-  octx.imageSmoothingQuality = 'high';
-  octx.fillStyle = '#ffffff';
-  octx.fillRect(0, 0, ocrCanvas.width, ocrCanvas.height);
-  octx.drawImage(crop, 0, 0, crop.width, crop.height, 0, 0, ocrCanvas.width, ocrCanvas.height);
-
-  softenLinesAndDarkenText(octx, ocrCanvas.width, ocrCanvas.height);
-  return ocrCanvas;
-}
-
-function collectWords(data) {
-  if (!data) return [];
-  if (Array.isArray(data.words) && data.words.length) return data.words;
-  const list = [];
-  if (Array.isArray(data.blocks)) {
-    data.blocks.forEach(b => {
+  function collectWords(data) {
+    if (!data) return [];
+    if (Array.isArray(data.words) && data.words.length) return data.words;
+    const list = [];
+    (data.blocks || []).forEach(b => {
       (b.paragraphs || []).forEach(p => {
         (p.lines || []).forEach(l => {
           (l.words || []).forEach(w => list.push(w));
         });
       });
     });
-  }
-  return list;
-}
-
-function textFromWordCoords(data) {
-  const words = collectWords(data);
-  if (!words.length) return (data && data.text) || '';
-
-  const sorted = words
-    .filter(w => w && w.text && w.text.trim() && w.bbox)
-    .map(w => ({
-      text: w.text.trim(),
-      x0: w.bbox.x0,
-      yc: (w.bbox.y0 + w.bbox.y1) / 2,
-      h: Math.max(8, w.bbox.y1 - w.bbox.y0)
-    }))
-    .sort((a, b) => a.yc - b.yc);
-
-  const lines = [];
-  sorted.forEach(w => {
-    const tol = Math.max(10, w.h * 0.6);
-    const row = lines.find(r => Math.abs(r.yc - w.yc) <= tol);
-    if (row) {
-      row.items.push(w);
-      row.yc = (row.yc + w.yc) / 2;
-    } else {
-      lines.push({ yc: w.yc, items: [w] });
-    }
-  });
-
-  return lines
-    .map(r => r.items.sort((a, b) => a.x0 - b.x0).map(item => item.text).join(' '))
-    .join('\n');
-}
-
-function matchWhitelistCode(digits) {
-  const exact = 'T.' + digits;
-  if (WHITELIST_SET.has(exact)) return exact;
-  let best = null;
-  for (const allowed of WHITELIST) {
-    const ref = allowed.slice(2);
-    let diff = 0;
-    for (let i = 0; i < 4; i++) {
-      if (digits[i] !== ref[i]) diff += 1;
-    }
-    if (diff === 1) {
-      if (best) return null;
-      best = allowed;
-    }
-  }
-  return best;
-}
-
-function extractCodesFromLine(line) {
-  const cleaned = String(line || '')
-    .toUpperCase()
-    .replace(/[|[\](){}/]/g, ' ')
-    .replace(/(?<![A-Z])[TI17L]\s*[.:,]?\s*(\d{4})\b/g, ' T.$1 ');
-
-  const hits = [];
-  const re = /\bT\.(\d{4})\b/g;
-  let m;
-  while ((m = re.exec(cleaned)) !== null) {
-    const canonical = matchWhitelistCode(m[1]);
-    if (canonical) {
-      hits.push({ code: canonical, end: m.index + m[0].length });
-    }
-  }
-  return hits;
-}
-
-function normalizeCodeKey(code) {
-  return TRIPLE_SET.has(code) ? TRIPLE_CODE : code;
-}
-
-function cleanColorFromSameLine(line) {
-  const labelMatch = String(line || '').match(/\b(BOYA\s+KODU|COLOR|KODU)\b/i);
-  if (!labelMatch) return null;
-  if (/\bPROF[Iİ1]L\b/i.test(line)) return null;
-
-  let after = line.slice(labelMatch.index + labelMatch[0].length);
-  after = after.replace(/^[\s:|_=–—-]+/, '');
-
-  for (const word of RESERVED_COLOR_WORDS) {
-    const re = new RegExp('\\b' + word + '\\b.*$', 'i');
-    after = after.replace(re, '');
+    return list;
   }
 
-  after = after.replace(/[,:;|_=+]+/g, ' ').trim();
-  if (!after || /^[-–—.]+$/.test(after)) return NO_COLOR_LABEL;
-  if (RESERVED_COLOR_WORDS.some(w => after.toUpperCase().includes(w))) return NO_COLOR_LABEL;
-  return after.toUpperCase();
-}
+  function textFromWordCoords(data) {
+    const words = collectWords(data);
+    if (!words.length) return (data && data.text) || '';
+    const sorted = words
+      .filter(w => w && w.text && w.text.trim() && w.bbox)
+      .map(w => ({
+        text: w.text.trim(),
+        x0: w.bbox.x0,
+        yc: (w.bbox.y0 + w.bbox.y1) / 2,
+        h: Math.max(8, w.bbox.y1 - w.bbox.y0)
+      }))
+      .sort((a, b) => a.yc - b.yc);
 
-function extractTrailingPair(blockText, lastCodeEnd) {
-  const afterCode = String(blockText || '')
-    .slice(lastCodeEnd)
-    .replace(/[|[\](){}/]/g, ' ')
-    .replace(/\b[TI17L]\s*[.:,]?\s*\d{4}\b/gi, ' ')
-    .replace(/\b(\d)[.,](\d{3})\b/g, '$1$2');
-
-  const ints = [];
-  const re = /\b\d+(?:[.,]\d+)?\b/g;
-  let m;
-  while ((m = re.exec(afterCode)) !== null) {
-    if (m[0].includes('.') || m[0].includes(',')) continue;
-    const val = parseInt(m[0], 10);
-    if (Number.isInteger(val) && val > 0) ints.push(val);
-  }
-
-  if (ints.length < 2) return null;
-  let length = ints[ints.length - 2];
-  let qty = ints[ints.length - 1];
-
-  if (qty > length) {
-    const tmp = length;
-    length = qty;
-    qty = tmp;
-  }
-  return { length, qty };
-}
-
-function isLogicalRow(length, qty) {
-  return Number.isFinite(length) &&
-    Number.isFinite(qty) &&
-    Number.isInteger(qty) &&
-    length >= 200 &&
-    length <= 6500 &&
-    qty >= 1 &&
-    qty <= 50;
-}
-
-function appendSheetFromText(text) {
-  const lines = String(text || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-  let width = '-';
-  let height = '-';
-  let sysQty = '1';
-  let color = NO_COLOR_LABEL;
-
-  for (const line of lines) {
-    const up = line.toUpperCase();
-    if (width === '-' && /GEN[Iİ1][SŞ]L[Iİ1]K/.test(up) && !/KANAT/.test(up)) {
-      const m = line.match(/\b(\d{3,5})\b/);
-      if (m) width = m[1];
-    }
-    if (height === '-' && /Y[UÜ]KSEKL[Iİ1]K/.test(up) && !/KANAT/.test(up)) {
-      const m = line.match(/\b(\d{3,5})\b/);
-      if (m) height = m[1];
-    }
-    if (/(?:S[Iİ1]STEM\s+|^\s*M?\s*)ADET\b/.test(up) && !/KES[Iİ1]M|ALAN/.test(up)) {
-      const m = line.match(/\b(\d{1,3})\b/);
-      if (m) sysQty = m[1];
-    }
-    const lineColor = cleanColorFromSameLine(line);
-    if (lineColor !== null) {
-      color = lineColor;
-    }
-  }
-
-  const seq = nextSheetSeq++;
-  const merged = new Map();
-
-  for (let i = 0; i < lines.length; i++) {
-    let line = lines[i].replace(/^\s*(?:[1-9]|1\d|20)\s+(?=[TI17L][.:,]?\s*\d{4})/i, '');
-    const codeHits = extractCodesFromLine(line);
-    if (!codeHits.length) continue;
-
-    const firstCode = codeHits[0].code;
-    const normalizedCode = normalizeCodeKey(firstCode);
-    const displayName = normalizedCode === TRIPLE_CODE ? TRIPLE_NAME : names[normalizedCode];
-    let block = line;
-    let lastEnd = codeHits[codeHits.length - 1].end;
-
-    if (normalizedCode === TRIPLE_CODE) {
-      let step = 1;
-      while (i + step < lines.length && step <= 3) {
-        const nextLine = lines[i + step].replace(/^\s*(?:[1-9]|1\d|20)\s+(?=[TI17L][.:,]?\s*\d{4})/i, '');
-        const nextHits = extractCodesFromLine(nextLine);
-        const hasOtherProfile = nextHits.some(h => normalizeCodeKey(h.code) !== TRIPLE_CODE);
-        if (hasOtherProfile || /SÜRME\s+(ORTA|KASA|ÇEKME)/i.test(nextLine)) break;
-        const offset = block.length + 1;
-        block += ' ' + nextLine;
-        if (nextHits.length) {
-          lastEnd = offset + nextHits[nextHits.length - 1].end;
-        }
-        step += 1;
-      }
-      i += step - 1;
-    }
-
-    const pair = extractTrailingPair(block, lastEnd);
-    if (!pair || pair.length <= 0 || pair.qty <= 0) continue;
-
-    const mapKey = seq + '|' + color + '|' + normalizedCode + '|' + pair.length;
-    if (merged.has(mapKey)) {
-      merged.get(mapKey).qty += pair.qty;
-    } else {
-      merged.set(mapKey, {
-        sheetSeq: seq,
-        color,
-        code: normalizedCode,
-        name: displayName,
-        length: pair.length,
-        qty: pair.qty
-      });
-    }
-  }
-
-  sheets.push({ seq, width, height, sysQty, color });
-  parsedItems.push(...merged.values());
-  renderAll();
-}
-
-function renderSheetsStrip() {
-  const strip = document.getElementById('sheetsStrip');
-  strip.innerHTML = '';
-  sheets.forEach(sh => {
-    const div = document.createElement('div');
-    div.className = 'sheet-chip';
-    div.style.setProperty('--sc', sheetColor(sh.seq));
-    div.innerHTML =
-      '<span class="sheet-num">#' + sh.seq + '</span>' +
-      '<span>' + sh.width + '×' + sh.height + ' | العدد: ' + sh.sysQty + ' | ' + sh.color + '</span>' +
-      '<button type="button" class="chip-x" data-del-sheet="' + sh.seq + '">×</button>';
-    strip.appendChild(div);
-  });
-  strip.querySelectorAll('[data-del-sheet]').forEach(btn => {
-    btn.onclick = () => {
-      const seq = Number(btn.dataset.delSheet);
-      sheets = sheets.filter(s => s.seq !== seq);
-      parsedItems = parsedItems.filter(it => it.sheetSeq !== seq);
-      renderAll();
-    };
-  });
-}
-
-function renderRows() {
-  const tbody = document.getElementById('rows');
-  tbody.innerHTML = '';
-  parsedItems.forEach((it, idx) => {
-    const valid = isLogicalRow(Number(it.length), Number(it.qty));
-    const tr = document.createElement('tr');
-    if (!valid) tr.className = 'row-warn';
-    tr.innerHTML =
-      '<td><span class="sh-dot" style="--sc:' + sheetColor(it.sheetSeq) + '">#' + it.sheetSeq + '</span></td>' +
-      '<td><input type="text" value="' + it.color + '" data-i="' + idx + '" data-f="color"></td>' +
-      '<td dir="ltr">' + it.code + '</td>' +
-      '<td dir="ltr">' + it.name + (valid ? '' : '<span class="warn-note">خارج المدى المنطقي — عدّل القيمة</span>') + '</td>' +
-      '<td><input type="number" value="' + it.length + '" data-i="' + idx + '" data-f="length"></td>' +
-      '<td><input type="number" value="' + it.qty + '" data-i="' + idx + '" data-f="qty"></td>' +
-      '<td><button type="button" class="red" data-del="' + idx + '" style="padding:6px 10px">X</button></td>';
-    tbody.appendChild(tr);
-  });
-  tbody.querySelectorAll('input').forEach(inp => {
-    inp.onchange = () => {
-      const i = Number(inp.dataset.i);
-      const f = inp.dataset.f;
-      if (f === 'color') {
-        parsedItems[i].color = inp.value.trim() || NO_COLOR_LABEL;
+    const lines = [];
+    sorted.forEach(w => {
+      const tol = Math.max(10, w.h * 0.6);
+      const row = lines.find(r => Math.abs(r.yc - w.yc) <= tol);
+      if (row) {
+        row.items.push(w);
+        row.yc = (row.yc + w.yc) / 2;
       } else {
-        parsedItems[i][f] = inp.value === '' ? '' : Number(inp.value);
+        lines.push({ yc: w.yc, items: [w] });
       }
-      renderAll();
-    };
-  });
-  tbody.querySelectorAll('[data-del]').forEach(btn => {
-    btn.onclick = () => {
-      parsedItems.splice(Number(btn.dataset.del), 1);
-      renderAll();
-    };
-  });
-}
-
-function packDetailed(pieces, stockLen, blade) {
-  const sorted = [...pieces].sort((a, b) => b.len - a.len);
-  const bars = [];
-  sorted.forEach(piece => {
-    if (piece.len > stockLen) return;
-    let placed = false;
-    for (let i = 0; i < bars.length; i++) {
-      const used = bars[i].reduce((s, x) => s + x.len + blade, 0);
-      if (used + piece.len <= stockLen) {
-        bars[i].push(piece);
-        placed = true;
-        break;
-      }
-    }
-    if (!placed) bars.push([piece]);
-  });
-  const barWastes = bars.map(b => {
-    const sum = b.reduce((s, x) => s + x.len, 0);
-    const loss = Math.max(0, b.length - 1) * blade;
-    return Math.max(0, stockLen - sum - loss);
-  });
-  const waste = barWastes.reduce((a, b) => a + b, 0);
-  return { bars, barWastes, waste };
-}
-
-function chooseStock(pieces, mode, blade) {
-  const maxLen = Math.max(...pieces.map(p => p.len));
-  if (mode !== 'auto') {
-    const fixed = Number(mode);
-    return { stockLen: fixed, ...packDetailed(pieces, fixed, blade) };
-  }
-  const list = [6000, 6500, 7000].filter(x => x >= maxLen);
-  if (!list.length) return { stockLen: 7000, bars: [], barWastes: [], waste: 0 };
-  let best = null;
-  list.forEach(len => {
-    const res = packDetailed(pieces, len, blade);
-    if (!best || res.waste < best.waste || (res.waste === best.waste && res.bars.length < best.bars.length)) {
-      best = { stockLen: len, ...res };
-    }
-  });
-  return best;
-}
-
-function renderOutputs() {
-  const orderRows = document.getElementById('orderRows');
-  const orderSummary = document.getElementById('orderSummary');
-  const cutSummary = document.getElementById('cutSummary');
-  const cutContainer = document.getElementById('cutContainer');
-
-  orderRows.innerHTML = '';
-  cutContainer.innerHTML = '';
-  lastOrderText = '';
-  lastCutText = '';
-
-  const mode = document.getElementById('stockLength').value;
-  const blade = Math.max(0, Number(document.getElementById('blade').value) || 0);
-  const groups = new Map();
-
-  parsedItems.forEach(it => {
-    const len = Number(it.length);
-    const qty = Number(it.qty);
-    const col = (it.color || NO_COLOR_LABEL).trim();
-    if (!it.code || !isLogicalRow(len, qty)) return;
-    const key = col + '||' + it.code + '||' + it.name;
-    if (!groups.has(key)) {
-      groups.set(key, { color: col, code: it.code, name: it.name, pieces: [] });
-    }
-    for (let q = 0; q < qty; q++) {
-      groups.get(key).pieces.push({ len, sheetSeq: it.sheetSeq });
-    }
-  });
-
-  if (!groups.size) {
-    orderSummary.textContent = '';
-    cutSummary.textContent = '';
-    return;
+    });
+    return lines.map(r => r.items.sort((a, b) => a.x0 - b.x0).map(item => item.text).join(' ')).join('\n');
   }
 
-  const sortedGroups = Array.from(groups.values()).sort((a, b) =>
-    a.color.localeCompare(b.color, 'ar') || a.code.localeCompare(b.code)
-  );
+  function matchWhitelistCode(digits) {
+    const exact = 'T.' + digits;
+    if (WHITELIST_SET.has(exact)) return exact;
+    let best = null;
+    for (const allowed of WHITELIST) {
+      const ref = allowed.slice(2);
+      let diff = 0;
+      for (let i = 0; i < 4; i++) {
+        if (digits[i] !== ref[i]) diff += 1;
+      }
+      if (diff === 1) {
+        if (best) return null;
+        best = allowed;
+      }
+    }
+    return best;
+  }
 
-  const totals = new Map();
-  const orderLines = [];
-  const cutLines = [];
-  let totalBars = 0;
+  function codesInLine(line) {
+    const cleaned = String(line || '')
+      .toUpperCase()
+      .replace(/[|[\](){}/]/g, ' ')
+      .replace(/(?<![A-Z])[TI17L]\s*[.:,]?\s*(\d{4})\b/g, ' T.$1 ');
+    const hits = [];
+    const re = /\bT\.(\d{4})\b/g;
+    let m;
+    while ((m = re.exec(cleaned)) !== null) {
+      const canonical = matchWhitelistCode(m[1]);
+      if (canonical && !hits.includes(canonical)) hits.push(canonical);
+    }
+    return hits;
+  }
 
-  sortedGroups.forEach(g => {
-    const best = chooseStock(g.pieces, mode, blade);
-    const cnt = best.bars.length;
-    const cm = best.stockLen / 10;
-    totalBars += cnt;
-    totals.set(cm, (totals.get(cm) || 0) + cnt);
+  function detectColorFromText(text) {
+    const upper = String(text || '').toUpperCase();
+    const ral = upper.match(/\bRAL\s*\d{4}(?:\s+(?:MAT|PARLAK|TEXTUR|EFEKT))?\b/);
+    if (ral) return ral[0].replace(/\s+/g, ' ').trim();
+    if (/\bELOKSAL\b/.test(upper)) return 'ELOKSAL';
+    if (/\bPRESS\b/.test(upper)) return 'PRESS';
+    const rawLines = upper.split(/\r?\n/);
+    for (let i = 0; i < rawLines.length; i++) {
+      const line = rawLines[i];
+      if (!/\b(BOYA\s+KODU|RENK|COLOR)\b/.test(line) || /\bPROF[Iİ1]L\b/.test(line)) continue;
+      const after = line
+        .replace(/.*?\b(BOYA\s+KODU|RENK|COLOR)\b\s*[:\-=|]?\s*/, '')
+        .replace(/[^A-Z0-9ÇĞİÖŞÜ\s]/g, ' ')
+        .trim();
+      if (!after || /^[-–—.]+$/.test(after)) continue;
+      const tokens = after.split(/\s+/).filter(t => !RESERVED_COLOR_WORDS.includes(t));
+      if (tokens.length) return tokens.slice(0, 3).join(' ');
+    }
+    return NO_COLOR_LABEL;
+  }
 
-    const tr = document.createElement('tr');
-    tr.innerHTML =
-      '<td>' + g.color + '</td>' +
-      '<td dir="ltr"><strong>' + g.code + '</strong></td>' +
-      '<td dir="ltr">' + g.name + '</td>' +
-      '<td><span class="badge">' + cm + ' cm × ' + cnt + ' Boy</span></td>';
-    orderRows.appendChild(tr);
-    orderLines.push('[' + g.color + '] ' + g.code + ' | ' + g.name + ' | ' + cm + ' cm × ' + cnt + ' Boy');
+  function extractNumbersFromBlock(blockText) {
+    const cleaned = String(blockText || '')
+      .replace(/^\s*(?:[1-9]|1\d|20)\s+(?=[TI17L][.:,]?\s*\d{4})/i, '')
+      .replace(/[|[\](){}/]/g, ' ')
+      .replace(/\b[TI17L]\s*[.:,]?\s*\d{4}\b/gi, ' ')
+      .replace(/\b\d+[.,]\d+\b/g, ' ');
+    const nums = [];
+    const re = /\b\d+\b/g;
+    let m;
+    while ((m = re.exec(cleaned)) !== null) {
+      const v = parseInt(m[0], 10);
+      if (v > 0 && v <= 7000) nums.push(v);
+    }
+    return nums;
+  }
 
-    const groupDiv = document.createElement('div');
-    groupDiv.className = 'cut-group';
-    let barsHtml = '';
-    const groupTextLines = ['[' + g.color + '] ' + g.code + ' — ' + g.name + ' (' + cm + ' cm × ' + cnt + ' Boy)'];
+  function resolveLengthAndQty(nums) {
+    if (!nums.length) return { length: '', qty: '' };
+    if (nums.length >= 3 && nums[0] < 100 && nums[1] >= 100) {
+      return { length: nums[1], qty: nums[2] };
+    }
+    if (nums.length === 1) {
+      return nums[0] >= 100 ? { length: nums[0], qty: '' } : { length: '', qty: nums[0] };
+    }
+    let length = nums[0];
+    let qty = nums[1];
+    if (qty > length) {
+      const tmp = length;
+      length = qty;
+      qty = tmp;
+    }
+    return { length, qty };
+  }
 
-    best.bars.forEach((bar, bIdx) => {
-      const groupedCuts = new Map();
-      bar.forEach(pc => {
-        const ck = pc.len + '|' + pc.sheetSeq;
-        groupedCuts.set(ck, (groupedCuts.get(ck) || 0) + 1);
-      });
+  function isLogicalRow(length, qty) {
+    const l = Number(length);
+    const q = Number(qty);
+    return length !== '' && qty !== '' && Number.isFinite(l) && Number.isInteger(q) && l >= 200 && l <= 6500 && q >= 1 && q <= 50;
+  }
 
-      const chips = [];
-      const textParts = [];
-      groupedCuts.forEach((cQty, ck) => {
-        const [lenStr, seqStr] = ck.split('|');
-        chips.push(
-          '<span class="cut-chip">' +
-          '<span class="sh-dot" style="--sc:' + sheetColor(Number(seqStr)) + '">#' + seqStr + '</span>' +
-          '<strong>' + lenStr + '</strong> (' + cQty + ')' +
-          '</span>'
-        );
-        textParts.push('[#' + seqStr + '] ' + lenStr + ' (' + cQty + ')');
-      });
+  function appendOcrSheetFromText(text) {
+    const lines = String(text || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    let width = '-';
+    let height = '-';
+    const color = detectColorFromText(text);
 
-      const wasteMm = best.barWastes[bIdx] || 0;
-      barsHtml +=
-        '<div class="bar-row">' +
-        '<span class="bar-idx">Boy ' + (bIdx + 1) + ':</span>' +
-        chips.join(' + ') +
-        '<span class="waste-tag">Fire: ' + wasteMm + ' mm</span>' +
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const up = line.toUpperCase();
+      if (width === '-' && /GEN[Iİ1][SŞ]L[Iİ1]K/.test(up) && !/KANAT/.test(up)) {
+        const m = line.match(/\b(\d{3,5})\b/);
+        if (m) width = m[1];
+      }
+      if (height === '-' && /Y[UÜ]KSEKL[Iİ1]K/.test(up) && !/KANAT/.test(up)) {
+        const m = line.match(/\b(\d{3,5})\b/);
+        if (m) height = m[1];
+      }
+    }
+
+    const seq = state.nextOcrSeq++;
+    const merged = new Map();
+
+    for (let i = 0; i < lines.length; i++) {
+      let block = lines[i];
+      const codes = codesInLine(block);
+      if (!codes.length) continue;
+
+      const normCode = normalizeProfileCode(codes[0]);
+      const isTriple = normCode === TRIPLE_CODE;
+      if (isTriple) {
+        if (i > 0 && !codesInLine(lines[i - 1]).length && !/SÜRME/i.test(lines[i - 1])) {
+          block = lines[i - 1] + ' ' + block;
+        }
+        let step = 1;
+        while (i + step < lines.length && step <= 4) {
+          const nextLine = lines[i + step];
+          const nextCodes = codesInLine(nextLine);
+          if (nextCodes.some(c => normalizeProfileCode(c) !== TRIPLE_CODE) || /SÜRME\s+(?:ORTA|KASA|ÇEKME)/i.test(nextLine)) break;
+          block += ' ' + nextLine;
+          step += 1;
+        }
+        i += step - 1;
+      }
+
+      const displayName = isTriple ? TRIPLE_NAME : (PROFILE_NAMES[normCode] || 'PROFİL');
+      const nums = extractNumbersFromBlock(block);
+      const pair = resolveLengthAndQty(nums);
+      const valid = isLogicalRow(pair.length, pair.qty);
+      const key = valid
+        ? (seq + '|' + color + '|' + normCode + '|' + pair.length)
+        : (seq + '|' + normCode + '|warn_' + i);
+
+      if (valid && merged.has(key)) {
+        merged.get(key).qty = Number(merged.get(key).qty) + Number(pair.qty);
+      } else {
+        merged.set(key, {
+          sheetSeq: seq,
+          color: color,
+          code: normCode,
+          name: displayName,
+          length: pair.length,
+          qty: pair.qty
+        });
+      }
+    }
+
+    state.ocrSheets.push({ seq: seq, width: width, height: height, color: color });
+    state.ocrItems.push(...merged.values());
+    renderAll();
+  }
+
+  function renderOcrSection() {
+    const strip = document.getElementById('sheetsStrip');
+    strip.innerHTML = state.ocrSheets.map(sh => {
+      const sc = sheetColor(sh.seq);
+      return '<div class="sheet-chip" style="--sc:' + sc + '">' +
+        '<span class="src-badge" style="--sc:' + sc + '">OCR #' + sh.seq + '</span>' +
+        '<span>' + sh.width + 'x' + sh.height + ' | ' + sh.color + '</span>' +
+        '<button type="button" class="chip-x" onclick="deleteOcrSheet(' + sh.seq + ')">×</button>' +
         '</div>';
-      groupTextLines.push('  Boy ' + (bIdx + 1) + ': ' + textParts.join(' + ') + ' | Fire: ' + wasteMm + ' mm');
+    }).join('');
+
+    const tbody = document.getElementById('ocrRowsBody');
+    tbody.innerHTML = state.ocrItems.map((it, idx) => {
+      const valid = isLogicalRow(it.length, it.qty);
+      const sc = sheetColor(it.sheetSeq);
+      const warnHtml = valid ? '' : '<span class="warn-note">Eksik veya aralık dışı — düzenleyin</span>';
+      return '<tr class="' + (valid ? '' : 'row-warn') + '">' +
+        '<td><span class="src-badge" style="--sc:' + sc + '">OCR #' + it.sheetSeq + '</span></td>' +
+        '<td><input type="text" value="' + it.color + '" style="width:120px;padding:5px;" onchange="editOcrRow(' + idx + ', \'color\', this.value)" /></td>' +
+        '<td class="code-cell">' + it.code + '</td>' +
+        '<td class="name-cell">' + it.name + warnHtml + '</td>' +
+        '<td><input type="number" value="' + it.length + '" style="width:90px;padding:5px;" onchange="editOcrRow(' + idx + ', \'length\', this.value)" /></td>' +
+        '<td><input type="number" value="' + it.qty + '" style="width:70px;padding:5px;" onchange="editOcrRow(' + idx + ', \'qty\', this.value)" /></td>' +
+        '<td><button type="button" class="btn-danger" style="padding:5px 9px;" onclick="deleteOcrRow(' + idx + ')">×</button></td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  function editOcrRow(idx, field, val) {
+    if (field === 'color') state.ocrItems[idx].color = val.trim() || NO_COLOR_LABEL;
+    else state.ocrItems[idx][field] = val === '' ? '' : Number(val);
+    renderAll();
+  }
+
+  function deleteOcrRow(idx) {
+    state.ocrItems.splice(idx, 1);
+    renderAll();
+  }
+
+  function deleteOcrSheet(seq) {
+    state.ocrSheets = state.ocrSheets.filter(s => s.seq !== seq);
+    state.ocrItems = state.ocrItems.filter(it => it.sheetSeq !== seq);
+    renderAll();
+  }
+
+  async function runOcrExtract() {
+    if (!ocrImg || !selection || !crop.width || !crop.height) {
+      ocrStatus.textContent = 'Önce resim seçip tablo alanını çerçeveleyin.';
+      return;
+    }
+    if (typeof Tesseract === 'undefined') {
+      ocrStatus.textContent = 'OCR motoru yükleniyor, birkaç saniye sonra tekrar deneyin.';
+      return;
+    }
+    const btn = document.getElementById('ocrExtractBtn');
+    btn.disabled = true;
+    ocrStatus.textContent = 'Görüntü hazırlanıyor...';
+    try {
+      if (!worker) {
+        worker = await Tesseract.createWorker('tur+eng', 1, {
+          logger: m => {
+            if (m && typeof m.progress === 'number') {
+              ocrStatus.textContent = 'Okunuyor: %' + Math.round(m.progress * 100);
+            }
+          }
+        });
+        await worker.setParameters({
+          tessedit_pageseg_mode: '6',
+          preserve_interword_spaces: '1'
+        });
+      }
+      const ocrCanvas = buildOcrCanvas();
+      const res = await worker.recognize(ocrCanvas, {}, { blocks: true, text: true });
+      const text = textFromWordCoords(res.data);
+      document.getElementById('ocrRaw').value = text;
+      appendOcrSheetFromText(text);
+      ocrStatus.textContent = 'OCR #' + (state.nextOcrSeq - 1) + ' başarıyla eklendi.';
+    } catch (err) {
+      if (worker) {
+        try { await worker.terminate(); } catch (_) {}
+        worker = null;
+      }
+      ocrStatus.textContent = 'Okuma hatası: ' + (err && err.message ? err.message : err);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function reparseRawText() {
+    const val = document.getElementById('ocrRaw').value.trim();
+    if (!val) return;
+    appendOcrSheetFromText(val);
+    ocrStatus.textContent = 'Metin OCR #' + (state.nextOcrSeq - 1) + ' olarak ayrıştırıldı.';
+  }
+
+  function copyRawText() {
+    copyTextValue(document.getElementById('ocrRaw').value, 'Ham metin kopyalandı!');
+  }
+
+  function packBars(pieces, stockLen, blade) {
+    const sorted = [...pieces].sort((a, b) => b.len - a.len);
+    const bars = [];
+    sorted.forEach(pc => {
+      if (pc.len > stockLen) return;
+      let placed = false;
+      for (let i = 0; i < bars.length; i++) {
+        const used = bars[i].reduce((s, x) => s + x.len + blade, 0);
+        if (used + pc.len <= stockLen) {
+          bars[i].push(pc);
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) bars.push([pc]);
+    });
+    const wastes = bars.map(b => {
+      const sum = b.reduce((s, x) => s + x.len, 0);
+      const loss = Math.max(0, b.length - 1) * blade;
+      return Math.max(0, Math.round((stockLen - sum - loss) * 10) / 10);
+    });
+    const totalWaste = wastes.reduce((a, b) => a + b, 0);
+    return { bars: bars, wastes: wastes, totalWaste: totalWaste };
+  }
+
+  function chooseBestStock(pieces, mode, blade) {
+    const maxLen = Math.max(...pieces.map(p => p.len));
+    if (mode !== 'auto') {
+      const fixed = Number(mode);
+      return { stockLen: fixed, ...packBars(pieces, fixed, blade) };
+    }
+    const candidates = [6000, 6500, 7000].filter(x => x >= maxLen);
+    if (!candidates.length) return { stockLen: 7000, bars: [], wastes: [], totalWaste: 0 };
+    let best = null;
+    candidates.forEach(len => {
+      const res = packBars(pieces, len, blade);
+      if (!best || res.totalWaste < best.totalWaste || (res.totalWaste === best.totalWaste && res.bars.length < best.bars.length)) {
+        best = { stockLen: len, ...res };
+      }
+    });
+    return best;
+  }
+
+  function renderCombinedOutputs() {
+    const orderBody = document.getElementById('orderRowsBody');
+    const summaryBar = document.getElementById('orderSummaryBar');
+    const cutContainer = document.getElementById('cutContainer');
+    orderBody.innerHTML = '';
+    cutContainer.innerHTML = '';
+    lastOrderText = '';
+    lastCutText = '';
+
+    const mode = document.getElementById('stockLength').value;
+    const blade = Math.max(0, Number(document.getElementById('bladeMm').value) || 0);
+    const groups = new Map();
+
+    function pushPiece(color, code, name, len, qty, tag, tagColor) {
+      const normCode = normalizeProfileCode(code);
+      const col = (color || NO_COLOR_LABEL).trim();
+      const key = col + '||' + normCode;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          color: col,
+          code: normCode,
+          name: name || PROFILE_NAMES[normCode] || 'PROFİL',
+          pieces: []
+        });
+      }
+      for (let i = 0; i < qty; i++) {
+        groups.get(key).pieces.push({ len: Number(len), tag: tag, tagColor: tagColor });
+      }
+    }
+
+    state.pozList.forEach((poz, idx) => {
+      if (!poz.selected) return;
+      const calc = calculateSystem(poz.sys, poz.width, poz.height, poz.qty);
+      calc.rows.forEach(r => {
+        if (r.cut > 0 && r.qty > 0) {
+          pushPiece(poz.color, r.code, r.name, r.cut, r.qty, 'Poz #' + (idx + 1), '#1e3a8a');
+        }
+      });
     });
 
-    groupDiv.innerHTML =
-      '<div class="cut-head">' +
-      '<div class="cut-title">[' + g.color + '] ' + g.code + ' — ' + g.name + '</div>' +
-      '<div class="cut-sub">' + cm + ' cm × ' + cnt + ' Boy</div>' +
-      '</div>' +
-      barsHtml;
-    cutContainer.appendChild(groupDiv);
-    cutLines.push(groupTextLines.join('\n'));
-  });
+    state.ocrItems.forEach(it => {
+      if (!isLogicalRow(it.length, it.qty)) return;
+      pushPiece(it.color, it.code, it.name, it.length, it.qty, 'OCR #' + it.sheetSeq, sheetColor(it.sheetSeq));
+    });
 
-  const breakdown = Array.from(totals.entries())
-    .sort((a, b) => b[0] - a[0])
-    .map(([cm, cnt]) => cm + ' cm: ' + cnt + ' Boy')
-    .join(' | ');
-  const modeLabel = mode === 'auto' ? 'Otomatik (700 / 650 / 600 cm)' : (Number(mode) / 10) + ' cm';
-  const head = 'Mod: ' + modeLabel + ' | ' + breakdown + ' | Toplam: ' + totalBars + ' Boy';
-
-  orderSummary.textContent = head;
-  cutSummary.textContent = head;
-  lastOrderText = [head, ...orderLines].join('\n');
-  lastCutText = [head, ...cutLines].join('\n\n');
-}
-
-function renderAll() {
-  renderSheetsStrip();
-  renderRows();
-  renderOutputs();
-}
-
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.onclick = () => {
-    activeTab = btn.dataset.tab;
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-    document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === activeTab));
-  };
-});
-
-document.getElementById('stockLength').onchange = renderOutputs;
-document.getElementById('blade').onchange = renderOutputs;
-
-document.getElementById('reparse').onclick = () => {
-  if (!raw.value.trim()) return;
-  appendSheetFromText(raw.value);
-  status.textContent = 'تمت إضافة النص كـ ورقة #' + (nextSheetSeq - 1) + '.';
-};
-
-document.getElementById('copy').onclick = async () => {
-  if (!raw.value.trim()) return;
-  try {
-    await navigator.clipboard.writeText(raw.value);
-    status.textContent = 'تم نسخ النص الخام.';
-  } catch (_) {
-    status.textContent = 'تعذر النسخ التلقائي.';
-  }
-};
-
-function currentExportText() {
-  return activeTab === 'cutPane' ? lastCutText : lastOrderText;
-}
-
-document.getElementById('copyActive').onclick = async () => {
-  const txt = currentExportText();
-  if (!txt) {
-    status.textContent = 'لا توجد بيانات لنسخها بعد.';
-    return;
-  }
-  try {
-    await navigator.clipboard.writeText(txt);
-    status.textContent = activeTab === 'cutPane' ? 'تم نسخ طريقة القص.' : 'تم نسخ ملخص الطلبية.';
-  } catch (_) {
-    status.textContent = 'تعذر النسخ التلقائي.';
-  }
-};
-
-document.getElementById('shareActive').onclick = async () => {
-  const txt = currentExportText();
-  if (!txt) {
-    status.textContent = 'لا توجد بيانات لمشاركتها بعد.';
-    return;
-  }
-  if (navigator.share) {
-    try {
-      await navigator.share({
-        title: activeTab === 'cutPane' ? 'Kesim Planı' : 'Sipariş Özeti',
-        text: txt
-      });
-      status.textContent = 'تمت المشاركة بنجاح.';
+    if (!groups.size) {
+      summaryBar.textContent = 'Henüz hesaplanacak geçerli profil parçası yok.';
       return;
-    } catch (_) {}
-  }
-  try {
-    await navigator.clipboard.writeText(txt);
-    status.textContent = 'المشاركة غير مدعومة، تم النسخ للحافظة.';
-  } catch (_) {
-    status.textContent = 'تعذرت المشاركة.';
-  }
-};
-
-document.getElementById('printActive').onclick = () => {
-  if (!currentExportText()) {
-    status.textContent = 'لا توجد بيانات للطباعة بعد.';
-    return;
-  }
-  window.print();
-};
-
-document.getElementById('resetAll').onclick = () => {
-  sheets = [];
-  parsedItems = [];
-  nextSheetSeq = 1;
-  raw.value = '';
-  renderAll();
-  status.textContent = 'تم مسح جميع الأوراق والبدء من جديد.';
-};
-
-document.getElementById('extract').onclick = async () => {
-  if (!img || !selection || !crop.width || !crop.height) {
-    status.textContent = 'اختر صورة وحدد جدول البروفيلات أولاً.';
-    return;
-  }
-  if (typeof Tesseract === 'undefined') {
-    status.textContent = 'جاري تحميل محرك القراءة، انتظر لحظة ثم أعد الضغط.';
-    return;
-  }
-
-  const btn = document.getElementById('extract');
-  btn.disabled = true;
-  status.textContent = 'جاري تجهيز الصورة وقراءة الجدول...';
-
-  try {
-    if (!worker) {
-      worker = await Tesseract.createWorker('tur+eng', 1, {
-        workerPath: WORKER_URL,
-        corePath: CORE_URL,
-        langPath: LANG_URL,
-        workerBlobURL: true,
-        logger: m => {
-          if (m && typeof m.progress === 'number') {
-            status.textContent = 'جاري القراءة: ' + Math.round(m.progress * 100) + '%';
-          }
-        }
-      });
-      await worker.setParameters({
-        tessedit_pageseg_mode: '6',
-        preserve_interword_spaces: '1'
-      });
     }
 
-    const ocrCanvas = buildOcrCanvas();
-    const res = await worker.recognize(ocrCanvas, {}, { blocks: true, text: true });
-    const text = textFromWordCoords(res.data);
-    raw.value = text;
-    appendSheetFromText(text);
-    status.textContent = 'تمت قراءة وإضافة الورقة #' + (nextSheetSeq - 1) + ' بنجاح.';
-  } catch (err) {
-    status.textContent = 'حدث خطأ أثناء القراءة: ' + (err && err.message ? err.message : err);
-  } finally {
-    btn.disabled = false;
-  }
-};
+    const sorted = Array.from(groups.values()).sort((a, b) =>
+      a.color.localeCompare(b.color, 'tr') || a.code.localeCompare(b.code)
+    );
 
-setMode('pan');
+    const totals = new Map();
+    const orderLines = [];
+    const cutLines = [];
+    let totalBars = 0;
+
+    sorted.forEach(g => {
+      const best = chooseBestStock(g.pieces, mode, blade);
+      const cnt = best.bars.length;
+      const cm = best.stockLen / 10;
+      totalBars += cnt;
+      totals.set(cm, (totals.get(cm) || 0) + cnt);
+
+      orderBody.innerHTML += '<tr>' +
+        '<td>' + g.color + '</td>' +
+        '<td class="code-cell">' + g.code + '</td>' +
+        '<td><div class="profile-img-box">' + getProfileVisual(g.code) + '</div></td>' +
+        '<td class="name-cell">' + g.name + '</td>' +
+        '<td><span class="boy-badge">' + cm + ' cm × ' + cnt + ' Boy</span></td>' +
+        '</tr>';
+      orderLines.push('[' + g.color + '] ' + g.code + ' | ' + g.name + ' | ' + cm + ' cm × ' + cnt + ' Boy');
+
+      const groupLines = ['[' + g.color + '] ' + g.code + ' — ' + g.name + ' (' + cm + ' cm × ' + cnt + ' Boy)'];
+      const barsHtml = best.bars.map((bar, bIdx) => {
+        const grouped = new Map();
+        bar.forEach(pc => {
+          const gk = pc.len + '|' + pc.tag + '|' + pc.tagColor;
+          grouped.set(gk, (grouped.get(gk) || 0) + 1);
+        });
+        const chips = [];
+        const parts = [];
+        grouped.forEach((q, gk) => {
+          const seg = gk.split('|');
+          chips.push('<span class="cut-chip"><span class="src-badge" style="--sc:' + seg[2] + '">' + seg[1] + '</span><strong>' + seg[0] + '</strong> (' + q + ')</span>');
+          parts.push('[' + seg[1] + '] ' + seg[0] + ' (' + q + ')');
+        });
+        const waste = best.wastes[bIdx] || 0;
+        groupLines.push('  Boy ' + (bIdx + 1) + ': ' + parts.join(' + ') + ' | Fire: ' + waste + ' mm');
+        return '<div class="bar-row"><span class="bar-idx">Boy ' + (bIdx + 1) + ':</span>' + chips.join(' + ') + '<span class="waste-tag">Fire: ' + waste + ' mm</span></div>';
+      }).join('');
+
+      cutContainer.innerHTML += '<div class="cut-group">' +
+        '<div class="cut-head">' +
+        '<div class="cut-title">[' + g.color + '] ' + g.code + ' — ' + g.name + '</div>' +
+        '<div class="cut-sub">' + cm + ' cm × ' + cnt + ' Boy</div>' +
+        '</div>' +
+        barsHtml +
+        '</div>';
+      cutLines.push(groupLines.join('\n'));
+    });
+
+    const breakdown = Array.from(totals.entries())
+      .sort((a, b) => b[0] - a[0])
+      .map(entry => entry[0] + ' cm: ' + entry[1] + ' Boy')
+      .join(' | ');
+    const modeLabel = mode === 'auto' ? 'Otomatik (700 / 650 / 600 cm)' : (Number(mode) / 10) + ' cm';
+    const head = 'Mod: ' + modeLabel + ' | Testere: ' + blade + ' mm | ' + breakdown + ' | Toplam: ' + totalBars + ' Boy';
+    summaryBar.textContent = head;
+    lastOrderText = [head, ...orderLines].join('\n');
+    lastCutText = [head, ...cutLines].join('\n\n');
+  }
+
+  function copyTextValue(txt, okMsg) {
+    if (!txt) { alert('Kopyalanacak veri yok.'); return; }
+    navigator.clipboard.writeText(txt).then(() => alert(okMsg)).catch(() => alert('Kopyalama başarısız.'));
+  }
+
+  function sharePlan() {
+    const txt = lastOrderText + (lastCutText ? '\n\n' + lastCutText : '');
+    if (!txt.trim()) { alert('Paylaşılacak veri yok.'); return; }
+    if (navigator.share) {
+      navigator.share({ title: 'Tema Sipariş & Kesim Planı', text: txt }).catch(() => {});
+    } else {
+      copyTextValue(txt, 'Plan panoya kopyalandı!');
+    }
+  }
+
+  function openSettings() {
+    document.getElementById('setCompanyName').value = state.companyName;
+    document.getElementById('setCompanyAddress').value = state.companyAddress;
+    renderSettingsColors();
+    renderSettingsProfiles();
+    document.getElementById('settingsModal').classList.add('open');
+  }
+
+  function closeSettings() {
+    document.getElementById('settingsModal').classList.remove('open');
+  }
+
+  function saveCompanyAndClose() {
+    state.companyName = document.getElementById('setCompanyName').value.trim() || 'TEMA ALÜMİNYUM';
+    state.companyAddress = document.getElementById('setCompanyAddress').value.trim();
+    renderAll();
+    closeSettings();
+  }
+
+  function uploadLogo(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      state.companyLogo = ev.target.result;
+      renderHeader();
+      saveState();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderSettingsColors() {
+    document.getElementById('settingsColorList').innerHTML = state.colors.map((c, i) =>
+      '<span class="color-tag">' + c.code + ' - ' + c.name +
+      ' <button type="button" style="background:none;color:red;padding:0 4px;" onclick="removeColor(' + i + ')">×</button></span>'
+    ).join('');
+  }
+
+  function addColor() {
+    const code = document.getElementById('newColorCode').value.trim();
+    const name = document.getElementById('newColorName').value.trim();
+    if (!code || !name) return;
+    state.colors.push({ code: code, name: name });
+    document.getElementById('newColorCode').value = '';
+    document.getElementById('newColorName').value = '';
+    renderSettingsColors();
+    renderColorDropdown();
+    saveState();
+  }
+
+  function removeColor(idx) {
+    if (state.colors.length <= 1) return;
+    state.colors.splice(idx, 1);
+    renderSettingsColors();
+    renderColorDropdown();
+    saveState();
+  }
+
+  function renderSettingsProfiles() {
+    document.getElementById('settingsProfileList').innerHTML = SETTINGS_PROFILE_CODES.map(p =>
+      '<div class="prof-setting-item">' +
+        '<div class="profile-img-box">' + getProfileVisual(p.code) + '</div>' +
+        '<div style="flex:1;min-width:0;">' +
+          '<div style="font-weight:700;font-size:12px;">' + p.code + '</div>' +
+          '<div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + p.name + '</div>' +
+          '<label style="display:inline-block;margin-top:4px;font-size:11px;color:var(--accent);cursor:pointer;font-weight:600;">' +
+            '📷 Resim Seç' +
+            '<input type="file" accept="image/*" style="display:none;" onchange="uploadProfileImg(event, \'' + p.code + '\')" />' +
+          '</label>' +
+        '</div>' +
+      '</div>'
+    ).join('');
+  }
+
+  function uploadProfileImg(e, code) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      state.customImages[normalizeProfileCode(code)] = ev.target.result;
+      renderSettingsProfiles();
+      renderAll();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function exportBackup() {
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    const blob = new Blob([encoded], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Tema_Birlesik_Yedek.json';
+    a.click();
+  }
+
+  function importBackup(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const decoded = decodeURIComponent(escape(atob(ev.target.result.trim())));
+        state = { ...state, ...JSON.parse(decoded) };
+        renderSettingsColors();
+        renderSettingsProfiles();
+        renderAll();
+        alert('Yedek başarıyla yüklendi!');
+      } catch (_) {
+        alert('Geçersiz yedek dosyası!');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderColorDropdown();
+    renderPozList();
+    renderOcrSection();
+    renderCombinedOutputs();
+    saveState();
+  }
+
+  loadState();
+  renderAll();
 </script>
 </body>
 </html>
