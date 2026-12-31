@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>Profile OCR V6 - Sipariş & Kesim Planı</title>
+<title>Profile OCR V7 - Sipariş & Kesim Planı</title>
 <script>
 (function () {
   var s = document.createElement('script');
@@ -51,7 +51,10 @@ small{color:#94a3b8;line-height:1.7;display:block;margin-top:6px}
 table{width:100%;min-width:600px;border-collapse:collapse}
 th,td{padding:8px;border-bottom:1px solid #475569;text-align:center;font-size:13px}
 th{color:#93c5fd}
+tr.row-warn{background:rgba(217,119,6,.2)}
+tr.row-warn input{border-color:#f59e0b}
 .badge{display:inline-block;padding:4px 8px;border-radius:6px;background:#2563eb;color:#fff;font-weight:bold;direction:ltr}
+.warn-note{display:block;color:#fbbf24;font-size:11px;margin-top:3px}
 .summary{color:#93c5fd;font-size:13px;margin-bottom:8px;line-height:1.6}
 #crop{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#080d18;border-radius:8px}
 
@@ -92,7 +95,7 @@ th{color:#93c5fd}
 </head>
 <body>
 <main>
-<h2>قارئ البروفيلات والطلبيات وطريقة القص – V6</h2>
+<h2>قارئ البروفيلات والطلبيات وطريقة القص – V7</h2>
 
 <div class="card">
 <div class="settings">
@@ -128,7 +131,7 @@ th{color:#93c5fd}
 
 <small>
 وضع التحريك: اسحب الصورة بإصبعك بحرية حتى الأطراف.
-وضع التحديد: اسحب مستطيلاً حول الجدول (حتى لو شمل عمود NO) ثم اضغط استخراج لإضافتها كـ #1 أو #2.
+وضع التحديد: اسحب مستطيلاً حول الجدول ثم اضغط استخراج لإضافتها كـ #1 أو #2.
 </small>
 
 <div id="stage">
@@ -176,7 +179,7 @@ th{color:#93c5fd}
 <tbody id="rows"></tbody>
 </table>
 </div>
-<small>تُجمع الصفوف المتطابقة في الورقة واللون والكود والمقاس تلقائياً، وأي تعديل يحدّث التبويبتَين فوراً.</small>
+<small>الصفوف الملوّنة بالأصفر خارج المدى المنطقي (الطول 200–6500 مم، العدد 1–50) ولا تدخل في الطلبية قبل تعديلها.</small>
 </div>
 
 <div class="card" id="outputCard">
@@ -229,29 +232,41 @@ const SHEET_COLORS = [
   '#e11d48', '#0891b2', '#65a30d', '#c2410c'
 ];
 
+const WHITELIST = [
+  'T.2354',
+  'T.2355',
+  'T.2356',
+  'T.2357',
+  'T.2358',
+  'T.2361',
+  'T.2362',
+  'T.2363',
+  'T.2367'
+];
+const WHITELIST_SET = new Set(WHITELIST);
+
 const names = {
-  'T.2351': '3 KANALLI ÜST KASA',
-  'T.2352': '3 KANALLI ALT KASA',
-  'T.2353': '3 KANALLI YAN KASA',
   'T.2354': 'YAN KASA İÇ PROFİLİ',
   'T.2355': 'CAM BAZASI',
   'T.2356': 'ÇEKME BAZA PROFİLİ',
   'T.2357': 'TEK TARAFLI TUTAMAK',
   'T.2358': 'ÇİFT TARAFLI TUTAMAK',
-  'T.2359': 'ORTA BİRLEŞİM PROFİLİ',
-  'T.2360': 'KÖŞE DÖNÜŞ PROFİLİ',
   'T.2361': '4 KANALLI ÜST KASA',
   'T.2362': '4 KANALLI ALT KASA',
   'T.2363': '4 KANALLI YAN KASA',
-  'T.2365': '3 KANALLI EŞİKSİZ ALT KASA',
-  'T.2366': '4 KANALLI EŞİKSİZ ALT KASA',
   'T.2367': 'SÜRME İSPANYOLET PROFİLİ'
 };
 
 const TRIPLE_SET = new Set(['T.2357', 'T.2358', 'T.2367']);
-const triple = 'T.2357 / T.2358 / T.2367';
-const tripleName = names['T.2357'] + ' / ' + names['T.2358'] + ' / ' + names['T.2367'];
-const NO_COLOR_LABEL = 'بلا لون';
+const TRIPLE_CODE = 'T.2357 / T.2358 / T.2367';
+const TRIPLE_NAME = names['T.2357'] + ' / ' + names['T.2358'] + ' / ' + names['T.2367'];
+const NO_COLOR_LABEL = 'بدون لون';
+
+const RESERVED_COLOR_WORDS = [
+  'ADET', 'SİSTEM', 'SISTEM', 'TARİHİ', 'TARIHI', 'TARİH', 'TARIH',
+  'ALAN', 'NUMARAS', 'NUMARASI', 'ADI', 'MÜŞTERİ', 'MUSTERI',
+  'BOYA', 'KODU', 'COLOR', 'SİPARİŞ', 'SIPARIS', 'TESLİM', 'TESLIM'
+];
 
 const stage = document.getElementById('stage');
 const canvas = document.getElementById('canvas');
@@ -637,59 +652,101 @@ function textFromWordCoords(data) {
     .join('\n');
 }
 
-function cleanColor(val) {
-  const s = String(val || '')
-    .replace(/S[Iİ1]PAR[Iİ1][SŞ].*$/i, '')
-    .replace(/TESL[Iİ1]M.*$/i, '')
-    .replace(/TAR[Iİ1]H[Iİ1].*$/i, '')
-    .replace(/M[UÜ][SŞ]TER[Iİ1].*$/i, '')
-    .replace(/NUMARAS.*$/i, '')
-    .replace(/[,:;|_=+]+/g, ' ')
-    .trim();
-  if (!s || /^[-–—.]+$/.test(s)) return NO_COLOR_LABEL;
-  if (/^(SIPARIS|TARIH|TESLIM|MUSTERI|NUMARA|BOYA|KODU|PRESS)/i.test(s)) return NO_COLOR_LABEL;
-  return s.toUpperCase();
+function matchWhitelistCode(digits) {
+  const exact = 'T.' + digits;
+  if (WHITELIST_SET.has(exact)) return exact;
+  let best = null;
+  for (const allowed of WHITELIST) {
+    const ref = allowed.slice(2);
+    let diff = 0;
+    for (let i = 0; i < 4; i++) {
+      if (digits[i] !== ref[i]) diff += 1;
+    }
+    if (diff === 1) {
+      if (best) return null;
+      best = allowed;
+    }
+  }
+  return best;
 }
 
-function codesIn(line) {
-  const s = String(line || '')
+function extractCodesFromLine(line) {
+  const cleaned = String(line || '')
     .toUpperCase()
     .replace(/[|[\](){}/]/g, ' ')
-    .replace(/(?<![A-Z])[TI17]\s*[.:,]?\s*(\d{4})\b/g, ' T.$1 ');
-  const matches = s.match(/\bT\.\d{4}\b/g) || [];
-  return [...new Set(matches)];
+    .replace(/(?<![A-Z])[TI17L]\s*[.:,]?\s*(\d{4})\b/g, ' T.$1 ');
+
+  const hits = [];
+  const re = /\bT\.(\d{4})\b/g;
+  let m;
+  while ((m = re.exec(cleaned)) !== null) {
+    const canonical = matchWhitelistCode(m[1]);
+    if (canonical) {
+      hits.push({ code: canonical, end: m.index + m[0].length });
+    }
+  }
+  return hits;
 }
 
-function extractNumbersFromBlock(blockText) {
-  const withoutCodes = String(blockText || '')
+function normalizeCodeKey(code) {
+  return TRIPLE_SET.has(code) ? TRIPLE_CODE : code;
+}
+
+function cleanColorFromSameLine(line) {
+  const labelMatch = String(line || '').match(/\b(BOYA\s+KODU|COLOR|KODU)\b/i);
+  if (!labelMatch) return null;
+  if (/\bPROF[Iİ1]L\b/i.test(line)) return null;
+
+  let after = line.slice(labelMatch.index + labelMatch[0].length);
+  after = after.replace(/^[\s:|_=–—-]+/, '');
+
+  for (const word of RESERVED_COLOR_WORDS) {
+    const re = new RegExp('\\b' + word + '\\b.*$', 'i');
+    after = after.replace(re, '');
+  }
+
+  after = after.replace(/[,:;|_=+]+/g, ' ').trim();
+  if (!after || /^[-–—.]+$/.test(after)) return NO_COLOR_LABEL;
+  if (RESERVED_COLOR_WORDS.some(w => after.toUpperCase().includes(w))) return NO_COLOR_LABEL;
+  return after.toUpperCase();
+}
+
+function extractTrailingPair(blockText, lastCodeEnd) {
+  const afterCode = String(blockText || '')
+    .slice(lastCodeEnd)
     .replace(/[|[\](){}/]/g, ' ')
-    .replace(/\b[TI17]\s*[.:,]?\s*\d{4}\b/gi, ' ')
+    .replace(/\b[TI17L]\s*[.:,]?\s*\d{4}\b/gi, ' ')
     .replace(/\b(\d)[.,](\d{3})\b/g, '$1$2');
 
-  const nums = [];
+  const ints = [];
   const re = /\b\d+(?:[.,]\d+)?\b/g;
   let m;
-  while ((m = re.exec(withoutCodes)) !== null) {
+  while ((m = re.exec(afterCode)) !== null) {
     if (m[0].includes('.') || m[0].includes(',')) continue;
-    const v = parseInt(m[0], 10);
-    if (v > 0 && v <= 7000) nums.push(v);
+    const val = parseInt(m[0], 10);
+    if (Number.isInteger(val) && val > 0) ints.push(val);
   }
-  return nums;
-}
 
-function resolveLengthAndQty(nums) {
-  if (!nums.length) return { length: '', qty: '' };
-  if (nums.length === 1) return { length: nums[0], qty: '' };
+  if (ints.length < 2) return null;
+  let length = ints[ints.length - 2];
+  let qty = ints[ints.length - 1];
 
-  let length = nums[nums.length - 2];
-  let qty = nums[nums.length - 1];
-
-  if (length < 100 && qty >= 100) {
+  if (qty > length) {
     const tmp = length;
     length = qty;
     qty = tmp;
   }
   return { length, qty };
+}
+
+function isLogicalRow(length, qty) {
+  return Number.isFinite(length) &&
+    Number.isFinite(qty) &&
+    Number.isInteger(qty) &&
+    length >= 200 &&
+    length <= 6500 &&
+    qty >= 1 &&
+    qty <= 50;
 }
 
 function appendSheetFromText(text) {
@@ -713,8 +770,9 @@ function appendSheetFromText(text) {
       const m = line.match(/\b(\d{1,3})\b/);
       if (m) sysQty = m[1];
     }
-    if (/(?:BOYA\s+)?KODU\b/.test(up) && !/PROF[Iİ1]L/.test(up)) {
-      color = cleanColor(line.replace(/.*KODU\b/i, ''));
+    const lineColor = cleanColorFromSameLine(line);
+    if (lineColor !== null) {
+      color = lineColor;
     }
   }
 
@@ -722,43 +780,48 @@ function appendSheetFromText(text) {
   const merged = new Map();
 
   for (let i = 0; i < lines.length; i++) {
-    let block = lines[i];
-    let codes = codesIn(block);
-    if (!codes.length) continue;
+    let line = lines[i].replace(/^\s*(?:[1-9]|1\d|20)\s+(?=[TI17L][.:,]?\s*\d{4})/i, '');
+    const codeHits = extractCodesFromLine(line);
+    if (!codeHits.length) continue;
 
-    const isTriple = codes.some(c => TRIPLE_SET.has(c));
-    if (isTriple) {
-      if (i > 0 && !codesIn(lines[i - 1]).length && !/SÜRME/i.test(lines[i - 1])) {
-        block = lines[i - 1] + ' ' + block;
-      }
+    const firstCode = codeHits[0].code;
+    const normalizedCode = normalizeCodeKey(firstCode);
+    const displayName = normalizedCode === TRIPLE_CODE ? TRIPLE_NAME : names[normalizedCode];
+    let block = line;
+    let lastEnd = codeHits[codeHits.length - 1].end;
+
+    if (normalizedCode === TRIPLE_CODE) {
       let step = 1;
-      while (i + step < lines.length && step <= 4) {
-        const nextLine = lines[i + step];
-        const nextCodes = codesIn(nextLine);
-        const otherCode = nextCodes.some(c => !TRIPLE_SET.has(c));
-        if (otherCode || /SÜRME\s+ORTA|SÜRME\s+KASA|SÜRME\s+ÇEKME/i.test(nextLine)) break;
+      while (i + step < lines.length && step <= 3) {
+        const nextLine = lines[i + step].replace(/^\s*(?:[1-9]|1\d|20)\s+(?=[TI17L][.:,]?\s*\d{4})/i, '');
+        const nextHits = extractCodesFromLine(nextLine);
+        const hasOtherProfile = nextHits.some(h => normalizeCodeKey(h.code) !== TRIPLE_CODE);
+        if (hasOtherProfile || /SÜRME\s+(ORTA|KASA|ÇEKME)/i.test(nextLine)) break;
+        const offset = block.length + 1;
         block += ' ' + nextLine;
+        if (nextHits.length) {
+          lastEnd = offset + nextHits[nextHits.length - 1].end;
+        }
         step += 1;
       }
       i += step - 1;
     }
 
-    const code = isTriple
-      ? triple
-      : (codes.length >= 3 ? codes.slice(0, 3).sort().join(' / ') : codes[0]);
-    const name = isTriple ? tripleName : (names[code] || 'PROFİL');
+    const pair = extractTrailingPair(block, lastEnd);
+    if (!pair || pair.length <= 0 || pair.qty <= 0) continue;
 
-    const nums = extractNumbersFromBlock(block);
-    const { length, qty } = resolveLengthAndQty(nums);
-
-    const mapKey = length !== '' && qty !== ''
-      ? seq + '|' + color + '|' + code + '|' + length
-      : seq + '|' + code + '|row_' + i;
-
-    if (length !== '' && qty !== '' && merged.has(mapKey)) {
-      merged.get(mapKey).qty = Number(merged.get(mapKey).qty) + Number(qty);
+    const mapKey = seq + '|' + color + '|' + normalizedCode + '|' + pair.length;
+    if (merged.has(mapKey)) {
+      merged.get(mapKey).qty += pair.qty;
     } else {
-      merged.set(mapKey, { sheetSeq: seq, color, code, name, length, qty });
+      merged.set(mapKey, {
+        sheetSeq: seq,
+        color,
+        code: normalizedCode,
+        name: displayName,
+        length: pair.length,
+        qty: pair.qty
+      });
     }
   }
 
@@ -794,12 +857,14 @@ function renderRows() {
   const tbody = document.getElementById('rows');
   tbody.innerHTML = '';
   parsedItems.forEach((it, idx) => {
+    const valid = isLogicalRow(Number(it.length), Number(it.qty));
     const tr = document.createElement('tr');
+    if (!valid) tr.className = 'row-warn';
     tr.innerHTML =
       '<td><span class="sh-dot" style="--sc:' + sheetColor(it.sheetSeq) + '">#' + it.sheetSeq + '</span></td>' +
       '<td><input type="text" value="' + it.color + '" data-i="' + idx + '" data-f="color"></td>' +
       '<td dir="ltr">' + it.code + '</td>' +
-      '<td dir="ltr">' + it.name + '</td>' +
+      '<td dir="ltr">' + it.name + (valid ? '' : '<span class="warn-note">خارج المدى المنطقي — عدّل القيمة</span>') + '</td>' +
       '<td><input type="number" value="' + it.length + '" data-i="' + idx + '" data-f="length"></td>' +
       '<td><input type="number" value="' + it.qty + '" data-i="' + idx + '" data-f="qty"></td>' +
       '<td><button type="button" class="red" data-del="' + idx + '" style="padding:6px 10px">X</button></td>';
@@ -814,7 +879,7 @@ function renderRows() {
       } else {
         parsedItems[i][f] = inp.value === '' ? '' : Number(inp.value);
       }
-      renderOutputs();
+      renderAll();
     };
   });
   tbody.querySelectorAll('[data-del]').forEach(btn => {
@@ -887,7 +952,7 @@ function renderOutputs() {
     const len = Number(it.length);
     const qty = Number(it.qty);
     const col = (it.color || NO_COLOR_LABEL).trim();
-    if (!it.code || !(len > 0) || !(qty > 0)) return;
+    if (!it.code || !isLogicalRow(len, qty)) return;
     const key = col + '||' + it.code + '||' + it.name;
     if (!groups.has(key)) {
       groups.set(key, { color: col, code: it.code, name: it.name, pieces: [] });
