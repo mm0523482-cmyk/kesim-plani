@@ -28,17 +28,19 @@ main{max-width:950px;margin:auto}
 h2{text-align:center;color:#60a5fa;margin:0 0 12px}
 h3{margin:0 0 10px;color:#93c5fd;font-size:16px}
 .card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:13px;margin-bottom:13px;overflow:hidden}
-button,.upload{border:0;border-radius:8px;padding:11px;color:white;font-weight:bold;background:#2563eb;cursor:pointer;text-align:center}
+button,.upload{border:0;border-radius:8px;padding:11px;color:white;font-weight:bold;background:#2563eb;cursor:pointer;text-align:center;font-size:13px}
 button:disabled{opacity:.5}
 .upload{display:block;width:100%}
 input[type=file]{display:none}
 .controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}
+.actions-3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
 .settings{display:grid;grid-template-columns:1.4fr .6fr;gap:8px;margin-bottom:10px}
 select,input[type=number],input[type=text]{width:100%;padding:8px;background:#0b1220;color:white;border:1px solid #475569;border-radius:6px}
 .green{background:#15803d}
 .orange{background:#c2410c}
 .gray{background:#475569}
 .red{background:#b91c1c}
+.purple{background:#6d28d9}
 #stage{width:100%;height:70vh;min-height:280px;max-height:760px;background:#080d18;border:2px solid #475569;border-radius:9px;overflow:hidden;position:relative;touch-action:none}
 #canvas{width:100%;height:100%;display:block;touch-action:none}
 #status{color:#93c5fd;line-height:1.7;margin-top:10px}
@@ -52,6 +54,17 @@ th{color:#93c5fd}
 .badge{display:inline-block;padding:4px 8px;border-radius:6px;background:#2563eb;color:#fff;font-weight:bold;direction:ltr}
 .summary{color:#93c5fd;font-size:13px;margin-bottom:8px;line-height:1.6}
 #crop{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#080d18;border-radius:8px}
+
+@media print {
+  body{background:#fff;color:#000;padding:0}
+  .card{display:none;border:0;background:#fff;padding:0}
+  #orderCard{display:block}
+  #orderCard h3,#orderCard .summary,#orderCard th,#orderCard td{color:#000}
+  #orderCard table{min-width:0;width:100%;border:1px solid #999}
+  #orderCard th,#orderCard td{border:1px solid #999;padding:7px}
+  #orderCard .badge{background:#eee;color:#000;border:1px solid #666}
+  .no-print{display:none !important}
+}
 </style>
 </head>
 <body>
@@ -79,19 +92,19 @@ th{color:#93c5fd}
 <input id="file" type="file" accept="image/*">
 
 <div class="controls">
-<button id="pan" class="green">تحريك</button>
-<button id="select" class="orange">تحديد</button>
-<button id="fit" class="gray">ملاءمة الصورة</button>
+<button id="pan" class="green" type="button">تحريك</button>
+<button id="select" class="orange" type="button">تحديد</button>
+<button id="fit" class="gray" type="button">ملاءمة الصورة</button>
 </div>
 
 <div class="controls">
-<button id="plus">＋ تكبير</button>
-<button id="minus">－ تصغير</button>
-<button id="clear" class="red">إلغاء التحديد</button>
+<button id="plus" type="button">＋ تكبير</button>
+<button id="minus" type="button">－ تصغير</button>
+<button id="clear" class="red" type="button">إلغاء التحديد</button>
 </div>
 
 <small>
-وضع التحريك: اسحب الصورة بإصبعك.
+وضع التحريك: اسحب الصورة بإصبعك بحرية حتى الأطراف.
 وضع التحديد: اسحب مستطيلاً حول جدول البروفيلات.
 يمكنك التكبير قبل التحديد.
 </small>
@@ -102,7 +115,7 @@ th{color:#93c5fd}
 
 <div id="status">اختر صورة للبدء.</div>
 
-<button id="extract" class="green" style="width:100%;margin-top:10px">
+<button id="extract" class="green" type="button" style="width:100%;margin-top:10px">
 استخراج النص من المنطقة المحددة
 </button>
 </div>
@@ -116,8 +129,8 @@ th{color:#93c5fd}
 <h3>النص الخام المستخرج</h3>
 <textarea id="raw" placeholder="النص المستخرج سيظهر هنا"></textarea>
 <div class="controls" style="grid-template-columns:1fr 1fr">
-  <button id="reparse" class="orange">إعادة فرز النص</button>
-  <button id="copy">نسخ النص</button>
+  <button id="reparse" class="orange" type="button">إعادة فرز النص</button>
+  <button id="copy" type="button">نسخ النص</button>
 </div>
 </div>
 
@@ -140,7 +153,7 @@ th{color:#93c5fd}
 <small>تُجمع الصفوف المتطابقة في الكود والمقاس تلقائياً، ويمكنك تعديل أي قيمة وسيتحدّث جدول الطلبية فوراً.</small>
 </div>
 
-<div class="card">
+<div class="card" id="orderCard">
 <h3>ملخص الطلبية (Sipariş Özeti)</h3>
 <div id="orderSummary" class="summary"></div>
 <div class="scroll">
@@ -155,644 +168,729 @@ th{color:#93c5fd}
 <tbody id="orderRows"></tbody>
 </table>
 </div>
-<button id="copyOrder" class="green" style="width:100%;margin-top:9px">نسخ ملخص الطلبية</button>
+<div class="actions-3 no-print">
+  <button id="copyOrder" class="green" type="button">نسخ الطلبية</button>
+  <button id="shareOrder" class="purple" type="button">مشاركة</button>
+  <button id="printOrder" class="gray" type="button">طباعة</button>
+</div>
 </div>
 </main>
 
 <script>
-const names={
-'T.2351':'3 KANALLI ÜST KASA',
-'T.2352':'3 KANALLI ALT KASA',
-'T.2353':'3 KANALLI YAN KASA',
-'T.2354':'YAN KASA İÇ PROFİLİ',
-'T.2355':'CAM BAZASI',
-'T.2356':'ÇEKME BAZA PROFİLİ',
-'T.2357':'TEK TARAFLI TUTAMAK',
-'T.2358':'ÇİFT TARAFLI TUTAMAK',
-'T.2359':'ORTA BİRLEŞİM PROFİLİ',
-'T.2360':'KÖŞE DÖNÜŞ PROFİLİ',
-'T.2361':'4 KANALLI ÜST KASA',
-'T.2362':'4 KANALLI ALT KASA',
-'T.2363':'4 KANALLI YAN KASA',
-'T.2365':'3 KANALLI EŞİKSİZ ALT KASA',
-'T.2366':'4 KANALLI EŞİKSİZ ALT KASA',
-'T.2367':'SÜRME İSPANYOLET PROFİLİ'
+const CDN_HOST = ['cdn', 'jsdelivr', 'net'].join('.');
+const WORKER_URL = 'https://' + CDN_HOST + '/npm/tesseract.js@5.1.1/dist/worker.min.js';
+const CORE_URL = 'https://' + CDN_HOST + '/npm/tesseract.js-core@5.1.0';
+const LANG_URL = 'https://' + ['tessdata', 'projectnaptha', 'com'].join('.') + '/4.0.0';
+
+const names = {
+  'T.2351': '3 KANALLI ÜST KASA',
+  'T.2352': '3 KANALLI ALT KASA',
+  'T.2353': '3 KANALLI YAN KASA',
+  'T.2354': 'YAN KASA İÇ PROFİLİ',
+  'T.2355': 'CAM BAZASI',
+  'T.2356': 'ÇEKME BAZA PROFİLİ',
+  'T.2357': 'TEK TARAFLI TUTAMAK',
+  'T.2358': 'ÇİFT TARAFLI TUTAMAK',
+  'T.2359': 'ORTA BİRLEŞİM PROFİLİ',
+  'T.2360': 'KÖŞE DÖNÜŞ PROFİLİ',
+  'T.2361': '4 KANALLI ÜST KASA',
+  'T.2362': '4 KANALLI ALT KASA',
+  'T.2363': '4 KANALLI YAN KASA',
+  'T.2365': '3 KANALLI EŞİKSİZ ALT KASA',
+  'T.2366': '4 KANALLI EŞİKSİZ ALT KASA',
+  'T.2367': 'SÜRME İSPANYOLET PROFİLİ'
 };
 
-const triple='T.2357 / T.2358 / T.2367';
-const tripleName=names['T.2357']+' / '+names['T.2358']+' / '+names['T.2367'];
+const TRIPLE_SET = new Set(['T.2357', 'T.2358', 'T.2367']);
+const triple = 'T.2357 / T.2358 / T.2367';
+const tripleName = names['T.2357'] + ' / ' + names['T.2358'] + ' / ' + names['T.2367'];
 
-const stage=document.getElementById('stage');
-const canvas=document.getElementById('canvas');
-const ctx=canvas.getContext('2d');
-const crop=document.getElementById('crop');
-const cctx=crop.getContext('2d');
-const status=document.getElementById('status');
-const raw=document.getElementById('raw');
+const stage = document.getElementById('stage');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const crop = document.getElementById('crop');
+const cctx = crop.getContext('2d');
+const status = document.getElementById('status');
+const raw = document.getElementById('raw');
 
-let img=null;
-let mode='pan';
-let zoom=1;
-let offsetX=0,offsetY=0;
-let selection=null;
-let dragging=false;
-let start=null;
-let last=null;
-let worker=null;
-let parsedItems=[];
-let lastOrderText='';
+let img = null;
+let mode = 'pan';
+let zoom = 1;
+let offsetX = 0, offsetY = 0;
+let selection = null;
+let dragging = false;
+let start = null;
+let last = null;
+let worker = null;
+let parsedItems = [];
+let lastOrderText = '';
 
-function resize(){
- const r=stage.getBoundingClientRect();
- const dpr=window.devicePixelRatio||1;
- canvas.width=Math.round(r.width*dpr);
- canvas.height=Math.round(r.height*dpr);
- canvas.style.width=r.width+'px';
- canvas.style.height=r.height+'px';
- draw();
-}
-
-function baseScale(){
- if(!img)return 1;
- const r=stage.getBoundingClientRect();
- return Math.min(r.width/img.width,r.height/img.height);
-}
-
-function dimensions(){
- const s=baseScale()*zoom;
- return {s,w:img.width*s,h:img.height*s};
-}
-
-function clamp(){
- if(!img)return;
- const d=dimensions();
- const r=stage.getBoundingClientRect();
- if(d.w<=r.width)offsetX=(r.width-d.w)/2;
- else offsetX=Math.min(0,Math.max(r.width-d.w,offsetX));
- if(d.h<=r.height)offsetY=(r.height-d.h)/2;
- else offsetY=Math.min(0,Math.max(r.height-d.h,offsetY));
-}
-
-function draw(){
- if(!img){
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  return;
- }
- const dpr=window.devicePixelRatio||1;
- const d=dimensions();
- clamp();
- ctx.setTransform(dpr,0,0,dpr,0,0);
- const r=stage.getBoundingClientRect();
- ctx.clearRect(0,0,r.width,r.height);
- ctx.fillStyle='#080d18';
- ctx.fillRect(0,0,r.width,r.height);
- ctx.drawImage(img,offsetX,offsetY,d.w,d.h);
-
- if(selection){
-  const x=offsetX+selection.x*d.s;
-  const y=offsetY+selection.y*d.s;
-  const w=selection.w*d.s;
-  const h=selection.h*d.s;
-  ctx.fillStyle='rgba(34,197,94,.16)';
-  ctx.fillRect(x,y,w,h);
-  ctx.strokeStyle='#22c55e';
-  ctx.lineWidth=2;
-  ctx.strokeRect(x,y,w,h);
-  ctx.fillStyle='#22c55e';
-  ctx.font='bold 13px Arial';
-  ctx.fillText('منطقة القراءة',Math.max(4,x+5),Math.max(15,y+18));
- }
-}
-
-function screenPoint(e){
- const r=stage.getBoundingClientRect();
- return {x:e.clientX-r.left,y:e.clientY-r.top};
-}
-
-function imagePoint(p){
- const d=dimensions();
- return {
-  x:(p.x-offsetX)/d.s,
-  y:(p.y-offsetY)/d.s
- };
-}
-
-function setMode(m){
- mode=m;
- document.getElementById('pan').className=m==='pan'?'green':'gray';
- document.getElementById('select').className=m==='select'?'orange':'gray';
- status.textContent=m==='pan'?
- 'وضع التحريك: اسحب الصورة للأعلى أو للأسفل.':
- 'وضع التحديد: اسحب مستطيلاً حول جدول البروفيلات.';
-}
-
-document.getElementById('pan').onclick=()=>setMode('pan');
-document.getElementById('select').onclick=()=>setMode('select');
-
-canvas.addEventListener('pointerdown',e=>{
- if(!img)return;
- e.preventDefault();
- canvas.setPointerCapture(e.pointerId);
- const p=screenPoint(e);
- last=p;
- if(mode==='pan'){
-  dragging=true;
- }else{
-  start=imagePoint(p);
-  selection={x:start.x,y:start.y,w:0,h:0};
-  dragging=true;
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(r.width * dpr);
+  canvas.height = Math.round(r.height * dpr);
+  canvas.style.width = r.width + 'px';
+  canvas.style.height = r.height + 'px';
   draw();
- }
+}
+
+window.addEventListener('resize', () => {
+  if (img) resize();
 });
 
-canvas.addEventListener('pointermove',e=>{
- if(!dragging)return;
- e.preventDefault();
- const p=screenPoint(e);
- if(mode==='pan'){
-  offsetX+=p.x-last.x;
-  offsetY+=p.y-last.y;
-  last=p;
-  clamp();
- }else{
-  const q=imagePoint(p);
-  const x=Math.max(0,Math.min(img.width,Math.min(start.x,q.x)));
-  const y=Math.max(0,Math.min(img.height,Math.min(start.y,q.y)));
-  const right=Math.max(0,Math.min(img.width,Math.max(start.x,q.x)));
-  const bottom=Math.max(0,Math.min(img.height,Math.max(start.y,q.y)));
-  selection={x,y,w:right-x,h:bottom-y};
- }
- draw();
-});
+function baseScale() {
+  if (!img) return 1;
+  const r = stage.getBoundingClientRect();
+  return Math.min(r.width / img.width, r.height / img.height);
+}
 
-function stopDrag(){
- if(!dragging)return;
- dragging=false;
- if(mode==='select'&&selection){
-  if(selection.w<15||selection.h<15){
-   selection=null;
-   status.textContent='التحديد صغير جداً. حاول مرة أخرى.';
-  }else{
-   showCrop();
-   status.textContent='تم التحديد. اضغط زر استخراج النص من المنطقة المحددة.';
+function dimensions() {
+  const s = baseScale() * zoom;
+  return { s, w: img.width * s, h: img.height * s };
+}
+
+function clamp() {
+  if (!img) return;
+  const d = dimensions();
+  const r = stage.getBoundingClientRect();
+  const pad = 48;
+
+  if (d.w <= r.width) {
+    offsetX = (r.width - d.w) / 2;
+  } else {
+    offsetX = Math.min(pad, Math.max(r.width - d.w - pad, offsetX));
   }
- }
- draw();
-}
-canvas.addEventListener('pointerup',stopDrag);
-canvas.addEventListener('pointercancel',stopDrag);
 
-function zoomAt(factor){
- if(!img)return;
- const r=stage.getBoundingClientRect();
- const center={x:r.width/2,y:r.height/2};
- const before=imagePoint(center);
- zoom=Math.max(.15,Math.min(8,zoom*factor));
- const d=dimensions();
- offsetX=center.x-before.x*d.s;
- offsetY=center.y-before.y*d.s;
- clamp();
- draw();
+  if (d.h <= r.height) {
+    offsetY = (r.height - d.h) / 2;
+  } else {
+    offsetY = Math.min(pad, Math.max(r.height - d.h - pad, offsetY));
+  }
 }
 
-document.getElementById('plus').onclick=()=>zoomAt(1.25);
-document.getElementById('minus').onclick=()=>zoomAt(.8);
+function draw() {
+  if (!img) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    return;
+  }
+  const dpr = window.devicePixelRatio || 1;
+  const d = dimensions();
+  clamp();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = stage.getBoundingClientRect();
+  ctx.clearRect(0, 0, r.width, r.height);
+  ctx.fillStyle = '#080d18';
+  ctx.fillRect(0, 0, r.width, r.height);
+  ctx.drawImage(img, offsetX, offsetY, d.w, d.h);
 
-function fit(){
- if(!img)return;
- zoom=1;
- const d=dimensions();
- const r=stage.getBoundingClientRect();
- offsetX=(r.width-d.w)/2;
- offsetY=(r.height-d.h)/2;
- draw();
+  if (selection) {
+    const x = offsetX + selection.x * d.s;
+    const y = offsetY + selection.y * d.s;
+    const w = selection.w * d.s;
+    const h = selection.h * d.s;
+    ctx.fillStyle = 'rgba(34,197,94,.16)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = '#22c55e';
+    ctx.font = 'bold 13px Arial';
+    ctx.fillText('منطقة القراءة', Math.max(4, x + 5), Math.max(15, y + 18));
+  }
 }
 
-document.getElementById('fit').onclick=fit;
+function screenPoint(e) {
+  const r = stage.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
 
-document.getElementById('clear').onclick=()=>{
- selection=null;
- crop.width=0;
- crop.height=0;
- draw();
- status.textContent='تم إلغاء التحديد.';
+function imagePoint(p) {
+  const d = dimensions();
+  return {
+    x: (p.x - offsetX) / d.s,
+    y: (p.y - offsetY) / d.s
+  };
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('pan').className = m === 'pan' ? 'green' : 'gray';
+  document.getElementById('select').className = m === 'select' ? 'orange' : 'gray';
+  status.textContent = m === 'pan'
+    ? 'وضع التحريك: اسحب الصورة بإصبعك للأعلى أو الأسفل أو الجوانب.'
+    : 'وضع التحديد: اسحب مستطيلاً حول جدول البروفيلات.';
+}
+
+document.getElementById('pan').onclick = () => setMode('pan');
+document.getElementById('select').onclick = () => setMode('select');
+
+canvas.addEventListener('pointerdown', e => {
+  if (!img) return;
+  e.preventDefault();
+  canvas.setPointerCapture(e.pointerId);
+  const p = screenPoint(e);
+  last = p;
+  if (mode === 'pan') {
+    dragging = true;
+  } else {
+    start = imagePoint(p);
+    selection = { x: start.x, y: start.y, w: 0, h: 0 };
+    dragging = true;
+    draw();
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  e.preventDefault();
+  const p = screenPoint(e);
+  if (mode === 'pan') {
+    offsetX += p.x - last.x;
+    offsetY += p.y - last.y;
+    last = p;
+    clamp();
+  } else {
+    const q = imagePoint(p);
+    const x = Math.max(0, Math.min(img.width, Math.min(start.x, q.x)));
+    const y = Math.max(0, Math.min(img.height, Math.min(start.y, q.y)));
+    const right = Math.max(0, Math.min(img.width, Math.max(start.x, q.x)));
+    const bottom = Math.max(0, Math.min(img.height, Math.max(start.y, q.y)));
+    selection = { x, y, w: right - x, h: bottom - y };
+  }
+  draw();
+});
+
+function stopDrag() {
+  if (!dragging) return;
+  dragging = false;
+  if (mode === 'select' && selection) {
+    if (selection.w < 15 || selection.h < 15) {
+      selection = null;
+      status.textContent = 'التحديد صغير جداً. حاول مرة أخرى.';
+    } else {
+      showCrop();
+      status.textContent = 'تم التحديد. اضغط زر استخراج النص من المنطقة المحددة.';
+    }
+  }
+  draw();
+}
+canvas.addEventListener('pointerup', stopDrag);
+canvas.addEventListener('pointercancel', stopDrag);
+
+function zoomAt(factor) {
+  if (!img) return;
+  const r = stage.getBoundingClientRect();
+  const center = { x: r.width / 2, y: r.height / 2 };
+  const before = imagePoint(center);
+  zoom = Math.max(0.15, Math.min(8, zoom * factor));
+  const d = dimensions();
+  offsetX = center.x - before.x * d.s;
+  offsetY = center.y - before.y * d.s;
+  clamp();
+  draw();
+}
+
+document.getElementById('plus').onclick = () => zoomAt(1.25);
+document.getElementById('minus').onclick = () => zoomAt(0.8);
+
+function fit() {
+  if (!img) return;
+  zoom = 1;
+  const d = dimensions();
+  const r = stage.getBoundingClientRect();
+  offsetX = (r.width - d.w) / 2;
+  offsetY = (r.height - d.h) / 2;
+  draw();
+}
+
+document.getElementById('fit').onclick = fit;
+
+document.getElementById('clear').onclick = () => {
+  selection = null;
+  crop.width = 0;
+  crop.height = 0;
+  draw();
+  status.textContent = 'تم إلغاء التحديد.';
 };
 
-document.getElementById('file').onchange=e=>{
- const file=e.target.files[0];
- if(!file)return;
- const url=URL.createObjectURL(file);
- const image=new Image();
- image.onload=()=>{
-  img=image;
-  selection=null;
-  zoom=1;
-  crop.width=0;
-  crop.height=0;
-  raw.value='';
-  parsedItems=[];
+document.getElementById('file').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = () => {
+    img = image;
+    selection = null;
+    zoom = 1;
+    crop.width = 0;
+    crop.height = 0;
+    raw.value = '';
+    parsedItems = [];
+    renderRows();
+    renderOrder();
+    resize();
+    fit();
+    URL.revokeObjectURL(url);
+    status.textContent = 'الصورة جاهزة. انتقل إلى وضع التحديد واسحب مستطيلاً حول الجدول.';
+  };
+  image.onerror = () => {
+    URL.revokeObjectURL(url);
+    status.textContent = 'تعذر فتح الصورة.';
+  };
+  image.src = url;
+};
+
+function showCrop() {
+  if (!selection || !img) return;
+  const x = Math.max(0, Math.floor(selection.x));
+  const y = Math.max(0, Math.floor(selection.y));
+  const w = Math.min(img.width - x, Math.ceil(selection.w));
+  const h = Math.min(img.height - y, Math.ceil(selection.h));
+  if (w <= 0 || h <= 0) return;
+
+  crop.width = w;
+  crop.height = h;
+  cctx.fillStyle = '#ffffff';
+  cctx.fillRect(0, 0, w, h);
+  cctx.drawImage(img, x, y, w, h, 0, 0, w, h);
+}
+
+function softenLinesAndDarkenText(ctx2d, width, height) {
+  const imgData = ctx2d.getImageData(0, 0, width, height);
+  const d = imgData.data;
+  const total = width * height;
+  const gray = new Uint8Array(total);
+  const dark = new Uint8Array(total);
+  const isLine = new Uint8Array(total);
+
+  for (let i = 0; i < total; i++) {
+    const p = i * 4;
+    const g = Math.round(0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]);
+    gray[i] = g;
+    dark[i] = g < 185 ? 1 : 0;
+  }
+
+  const minH = Math.max(40, Math.floor(width * 0.38));
+  for (let y = 0; y < height; y++) {
+    let run = 0;
+    for (let x = 0; x <= width; x++) {
+      if (x < width && dark[y * width + x]) {
+        run += 1;
+      } else {
+        if (run >= minH) {
+          for (let k = x - run; k < x; k++) isLine[y * width + k] = 1;
+        }
+        run = 0;
+      }
+    }
+  }
+
+  const minV = Math.max(40, Math.floor(height * 0.38));
+  for (let x = 0; x < width; x++) {
+    let run = 0;
+    for (let y = 0; y <= height; y++) {
+      if (y < height && dark[y * width + x]) {
+        run += 1;
+      } else {
+        if (run >= minV) {
+          for (let k = y - run; k < y; k++) isLine[k * width + x] = 1;
+        }
+        run = 0;
+      }
+    }
+  }
+
+  for (let i = 0; i < total; i++) {
+    const p = i * 4;
+    let outVal = 255;
+    if (isLine[i]) {
+      outVal = 242;
+    } else if (gray[i] < 145) {
+      outVal = 0;
+    } else if (gray[i] < 190) {
+      outVal = Math.round((gray[i] - 145) * 4.5);
+    }
+    d[p] = outVal;
+    d[p + 1] = outVal;
+    d[p + 2] = outVal;
+  }
+
+  ctx2d.putImageData(imgData, 0, 0);
+}
+
+function buildOcrCanvas() {
+  const ocrCanvas = document.createElement('canvas');
+  const scale = crop.width < 1800 ? Math.min(2.5, 1800 / crop.width) : 1;
+  ocrCanvas.width = Math.min(3200, Math.round(crop.width * scale));
+  ocrCanvas.height = Math.min(3200, Math.round(crop.height * scale));
+  const octx = ocrCanvas.getContext('2d');
+  octx.imageSmoothingEnabled = true;
+  octx.imageSmoothingQuality = 'high';
+  octx.fillStyle = '#ffffff';
+  octx.fillRect(0, 0, ocrCanvas.width, ocrCanvas.height);
+  octx.drawImage(crop, 0, 0, crop.width, crop.height, 0, 0, ocrCanvas.width, ocrCanvas.height);
+
+  softenLinesAndDarkenText(octx, ocrCanvas.width, ocrCanvas.height);
+  return ocrCanvas;
+}
+
+function collectWords(data) {
+  if (!data) return [];
+  if (Array.isArray(data.words) && data.words.length) return data.words;
+  const list = [];
+  if (Array.isArray(data.blocks)) {
+    data.blocks.forEach(b => {
+      (b.paragraphs || []).forEach(p => {
+        (p.lines || []).forEach(l => {
+          (l.words || []).forEach(w => list.push(w));
+        });
+      });
+    });
+  }
+  return list;
+}
+
+function textFromWordCoords(data) {
+  const words = collectWords(data);
+  if (!words.length) return (data && data.text) || '';
+
+  const sorted = words
+    .filter(w => w && w.text && w.text.trim() && w.bbox)
+    .map(w => ({
+      text: w.text.trim(),
+      x0: w.bbox.x0,
+      yc: (w.bbox.y0 + w.bbox.y1) / 2,
+      h: Math.max(8, w.bbox.y1 - w.bbox.y0)
+    }))
+    .sort((a, b) => a.yc - b.yc);
+
+  const lines = [];
+  sorted.forEach(w => {
+    const tol = Math.max(10, w.h * 0.6);
+    const row = lines.find(r => Math.abs(r.yc - w.yc) <= tol);
+    if (row) {
+      row.items.push(w);
+      row.yc = (row.yc + w.yc) / 2;
+    } else {
+      lines.push({ yc: w.yc, items: [w] });
+    }
+  });
+
+  return lines
+    .map(r => r.items.sort((a, b) => a.x0 - b.x0).map(item => item.text).join(' '))
+    .join('\n');
+}
+
+function codesIn(line) {
+  const s = String(line || '')
+    .toUpperCase()
+    .replace(/[|[\](){}/]/g, ' ')
+    .replace(/(?<![A-Z])[TI17]\s*[.:,]?\s*(\d{4})\b/g, ' T.$1 ');
+  const matches = s.match(/\bT\.\d{4}\b/g) || [];
+  return [...new Set(matches)];
+}
+
+function extractNumbersFromBlock(blockText) {
+  const withoutCodes = String(blockText || '')
+    .replace(/[|[\](){}/]/g, ' ')
+    .replace(/\b[TI17]\s*[.:,]?\s*\d{4}\b/gi, ' ')
+    .replace(/\b(\d)[.,](\d{3})\b/g, '$1$2');
+
+  const nums = [];
+  const re = /\b\d+(?:[.,]\d+)?\b/g;
+  let m;
+  while ((m = re.exec(withoutCodes)) !== null) {
+    if (m[0].includes('.') || m[0].includes(',')) continue;
+    const v = parseInt(m[0], 10);
+    if (v > 0 && v <= 7000) nums.push(v);
+  }
+  return nums;
+}
+
+function buildRows(text) {
+  const lines = String(text || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const merged = new Map();
+
+  for (let i = 0; i < lines.length; i++) {
+    let block = lines[i];
+    let codes = codesIn(block);
+    if (!codes.length) continue;
+
+    const isTriple = codes.some(c => TRIPLE_SET.has(c));
+    if (isTriple) {
+      if (i > 0 && !codesIn(lines[i - 1]).length && !/SÜRME/i.test(lines[i - 1])) {
+        block = lines[i - 1] + ' ' + block;
+      }
+      let step = 1;
+      while (i + step < lines.length && step <= 4) {
+        const nextLine = lines[i + step];
+        const nextCodes = codesIn(nextLine);
+        const otherCode = nextCodes.some(c => !TRIPLE_SET.has(c));
+        if (otherCode || /SÜRME\s+ORTA|SÜRME\s+KASA|SÜRME\s+ÇEKME/i.test(nextLine)) break;
+        block += ' ' + nextLine;
+        step += 1;
+      }
+      i += step - 1;
+    }
+
+    const code = isTriple
+      ? triple
+      : (codes.length >= 3 ? codes.slice(0, 3).sort().join(' / ') : codes[0]);
+    const name = isTriple ? tripleName : (names[code] || 'PROFİL');
+
+    const nums = extractNumbersFromBlock(block);
+    const length = nums.length >= 1 ? nums[0] : '';
+    const qty = nums.length >= 2 ? nums[1] : '';
+
+    const mapKey = length !== '' && qty !== '' ? code + '|' + length : code + '|row_' + i;
+    if (length !== '' && qty !== '' && merged.has(mapKey)) {
+      merged.get(mapKey).qty = Number(merged.get(mapKey).qty) + Number(qty);
+    } else {
+      merged.set(mapKey, { code, name, length, qty });
+    }
+  }
+
+  parsedItems = Array.from(merged.values());
   renderRows();
   renderOrder();
-  resize();
-  fit();
-  URL.revokeObjectURL(url);
-  status.textContent='الصورة جاهزة. انتقل إلى وضع التحديد واسحب مستطيلاً حول الجدول.';
- };
- image.onerror=()=>status.textContent='تعذر فتح الصورة.';
- image.src=url;
-};
-
-function showCrop(){
- if(!selection||!img)return;
- const x=Math.max(0,Math.floor(selection.x));
- const y=Math.max(0,Math.floor(selection.y));
- const w=Math.min(img.width-x,Math.ceil(selection.w));
- const h=Math.min(img.height-y,Math.ceil(selection.h));
- if(w<=0||h<=0)return;
-
- crop.width=w;
- crop.height=h;
- cctx.fillStyle='#ffffff';
- cctx.fillRect(0,0,w,h);
- cctx.drawImage(img,x,y,w,h,0,0,w,h);
 }
 
-function softenLinesAndDarkenText(ctx2d,width,height){
- const imgData=ctx2d.getImageData(0,0,width,height);
- const d=imgData.data;
- const total=width*height;
- const gray=new Uint8Array(total);
- const dark=new Uint8Array(total);
- const isLine=new Uint8Array(total);
-
- for(let i=0;i<total;i++){
-  const p=i*4;
-  const g=Math.round(0.299*d[p]+0.587*d[p+1]+0.114*d[p+2]);
-  gray[i]=g;
-  dark[i]=g<185?1:0;
- }
-
- const minH=Math.max(40,Math.floor(width*0.38));
- for(let y=0;y<height;y++){
-  let run=0;
-  for(let x=0;x<=width;x++){
-   if(x<width&&dark[y*width+x]){
-    run+=1;
-   }else{
-    if(run>=minH){
-     for(let k=x-run;k<x;k++){
-      isLine[y*width+k]=1;
-     }
-    }
-    run=0;
-   }
-  }
- }
-
- const minV=Math.max(40,Math.floor(height*0.38));
- for(let x=0;x<width;x++){
-  let run=0;
-  for(let y=0;y<=height;y++){
-   if(y<height&&dark[y*width+x]){
-    run+=1;
-   }else{
-    if(run>=minV){
-     for(let k=y-run;k<y;k++){
-      isLine[k*width+x]=1;
-     }
-    }
-    run=0;
-   }
-  }
- }
-
- for(let i=0;i<total;i++){
-  const p=i*4;
-  let outVal=255;
-  if(isLine[i]){
-   outVal=242;
-  }else if(gray[i]<145){
-   outVal=0;
-  }else if(gray[i]<190){
-   outVal=Math.round((gray[i]-145)*4.5);
-  }
-  d[p]=outVal;
-  d[p+1]=outVal;
-  d[p+2]=outVal;
- }
-
- ctx2d.putImageData(imgData,0,0);
-}
-
-function buildOcrCanvas(){
- const ocrCanvas=document.createElement('canvas');
- const scale=crop.width<1800?Math.min(2.5,1800/crop.width):1;
- ocrCanvas.width=Math.min(3200,Math.round(crop.width*scale));
- ocrCanvas.height=Math.min(3200,Math.round(crop.height*scale));
- const octx=ocrCanvas.getContext('2d');
- octx.imageSmoothingEnabled=true;
- octx.imageSmoothingQuality='high';
- octx.fillStyle='#ffffff';
- octx.fillRect(0,0,ocrCanvas.width,ocrCanvas.height);
- octx.drawImage(crop,0,0,crop.width,crop.height,0,0,ocrCanvas.width,ocrCanvas.height);
-
- softenLinesAndDarkenText(octx,ocrCanvas.width,ocrCanvas.height);
- return ocrCanvas;
-}
-
-function textFromWordCoords(data){
- const words=data&&Array.isArray(data.words)?data.words:[];
- if(!words.length)return (data&&data.text)||'';
-
- const sorted=words
-  .filter(w=>w&&w.text&&w.text.trim()&&w.bbox)
-  .map(w=>({
-   text:w.text.trim(),
-   x0:w.bbox.x0,
-   yc:(w.bbox.y0+w.bbox.y1)/2,
-   h:Math.max(8,w.bbox.y1-w.bbox.y0)
-  }))
-  .sort((a,b)=>a.yc-b.yc);
-
- const lines=[];
- sorted.forEach(w=>{
-  const tol=Math.max(10,w.h*0.6);
-  const row=lines.find(r=>Math.abs(r.yc-w.yc)<=tol);
-  if(row){
-   row.items.push(w);
-   row.yc=(row.yc+w.yc)/2;
-  }else{
-   lines.push({yc:w.yc,items:[w]});
-  }
- });
-
- return lines
-  .map(r=>r.items.sort((a,b)=>a.x0-b.x0).map(item=>item.text).join(' '))
-  .join('\n');
-}
-
-function codesIn(line){
- const s=String(line||'')
-  .toUpperCase()
-  .replace(/[|[\](){}/]/g,' ')
-  .replace(/(?<![A-Z])[TI17]\s*[.:,]?\s*(\d{4})\b/g,' T.$1 ');
- const matches=s.match(/\bT\.\d{4}\b/g)||[];
- return [...new Set(matches)];
-}
-
-function extractNumbersFromBlock(blockText){
- const withoutCodes=String(blockText||'')
-  .replace(/[|[\](){}/]/g,' ')
-  .replace(/\b[TI17]\s*[.:,]?\s*\d{4}\b/gi,' ')
-  .replace(/\b(\d)[.,](\d{3})\b/g,'$1$2');
-
- const nums=[];
- const re=/\b\d+(?:[.,]\d+)?\b/g;
- let m;
- while((m=re.exec(withoutCodes))!==null){
-  if(m[0].includes('.')||m[0].includes(','))continue;
-  const v=parseInt(m[0],10);
-  if(v>0&&v<=7000)nums.push(v);
- }
- return nums;
-}
-
-function buildRows(text){
- const lines=String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const merged=new Map();
-
- for(let i=0;i<lines.length;i++){
-  let block=lines[i];
-  let codes=codesIn(block);
-  if(!codes.length)continue;
-
-  if(codes.some(c=>c==='T.2357'||c==='T.2358'||c==='T.2367')){
-   let step=1;
-   while(i+step<lines.length&&step<=4){
-    const nextLine=lines[i+step];
-    const nextCodes=codesIn(nextLine);
-    const otherCode=nextCodes.some(c=>c!=='T.2357'&&c!=='T.2358'&&c!=='T.2367');
-    if(otherCode||/SÜRME\s+ORTA|SÜRME\s+KASA|SÜRME\s+ÇEKME/i.test(nextLine))break;
-    block+=' '+nextLine;
-    codes=codesIn(block);
-    step+=1;
-   }
-   i+=step-1;
-  }
-
-  const hasTriple=['T.2357','T.2358','T.2367'].every(c=>codes.includes(c));
-  const code=hasTriple?triple:(codes.length>=3?codes.slice(0,3).sort().join(' / '):codes[0]);
-  const name=hasTriple?tripleName:(names[code]||'PROFİL');
-
-  const nums=extractNumbersFromBlock(block);
-  const length=nums.length>=1?nums[0]:'';
-  const qty=nums.length>=2?nums[1]:'';
-  const key=code+'|'+length;
-
-  if(length!==''&&qty!==''&&merged.has(key)){
-   merged.get(key).qty=Number(merged.get(key).qty)+Number(qty);
-  }else{
-   merged.set(key+'|'+(length===''?i:'ok'),{code,name,length,qty});
-  }
- }
-
- parsedItems=Array.from(merged.values());
- renderRows();
- renderOrder();
-}
-
-function renderRows(){
- const tbody=document.getElementById('rows');
- tbody.innerHTML='';
- parsedItems.forEach((it,idx)=>{
-  const tr=document.createElement('tr');
-  tr.innerHTML=
-   '<td dir="ltr">'+it.code+'</td>'+
-   '<td dir="ltr">'+it.name+'</td>'+
-   '<td><input type="number" value="'+it.length+'" data-i="'+idx+'" data-f="length"></td>'+
-   '<td><input type="number" value="'+it.qty+'" data-i="'+idx+'" data-f="qty"></td>'+
-   '<td><button type="button" class="red" data-del="'+idx+'" style="padding:6px 10px">X</button></td>';
-  tbody.appendChild(tr);
- });
- tbody.querySelectorAll('input').forEach(inp=>{
-  inp.onchange=()=>{
-   const i=Number(inp.dataset.i);
-   const f=inp.dataset.f;
-   parsedItems[i][f]=inp.value===''?'':Number(inp.value);
-   renderOrder();
-  };
- });
- tbody.querySelectorAll('[data-del]').forEach(btn=>{
-  btn.onclick=()=>{
-   parsedItems.splice(Number(btn.dataset.del),1);
-   renderRows();
-   renderOrder();
-  };
- });
-}
-
-function pack(pieces,stockLen,blade){
- const sorted=[...pieces].sort((a,b)=>b-a);
- const bars=[];
- sorted.forEach(len=>{
-  if(len>stockLen)return;
-  let placed=false;
-  for(let i=0;i<bars.length;i++){
-   const used=bars[i].reduce((s,x)=>s+x+blade,0);
-   if(used+len<=stockLen){
-    bars[i].push(len);
-    placed=true;
-    break;
-   }
-  }
-  if(!placed)bars.push([len]);
- });
- const waste=bars.reduce((tot,b)=>{
-  const sum=b.reduce((s,x)=>s+x,0);
-  const loss=Math.max(0,b.length-1)*blade;
-  return tot+Math.max(0,stockLen-sum-loss);
- },0);
- return {bars,waste};
-}
-
-function chooseStock(pieces,mode,blade){
- const maxLen=Math.max(...pieces);
- if(mode!=='auto'){
-  const fixed=Number(mode);
-  return {stockLen:fixed,...pack(pieces,fixed,blade)};
- }
- const list=[6000,6500,7000].filter(x=>x>=maxLen);
- if(!list.length)return {stockLen:7000,bars:[],waste:0};
- let best=null;
- list.forEach(len=>{
-  const res=pack(pieces,len,blade);
-  if(!best||res.waste<best.waste||(res.waste===best.waste&&res.bars.length<best.bars.length)){
-   best={stockLen:len,...res};
-  }
- });
- return best;
-}
-
-function renderOrder(){
- const orderRows=document.getElementById('orderRows');
- const summary=document.getElementById('orderSummary');
- orderRows.innerHTML='';
- lastOrderText='';
-
- const mode=document.getElementById('stockLength').value;
- const blade=Math.max(0,Number(document.getElementById('blade').value)||0);
- const groups=new Map();
-
- parsedItems.forEach(it=>{
-  const len=Number(it.length);
-  const qty=Number(it.qty);
-  if(!it.code||!(len>0)||!(qty>0))return;
-  if(!groups.has(it.code))groups.set(it.code,{code:it.code,name:it.name,pieces:[]});
-  for(let q=0;q<qty;q++)groups.get(it.code).pieces.push(len);
- });
-
- if(!groups.size){
-  summary.textContent='';
-  return;
- }
-
- const totals=new Map();
- const lines=[];
- let totalBars=0;
-
- groups.forEach(g=>{
-  const best=chooseStock(g.pieces,mode,blade);
-  const cnt=best.bars.length;
-  const cm=best.stockLen/10;
-  totalBars+=cnt;
-  totals.set(cm,(totals.get(cm)||0)+cnt);
-
-  const tr=document.createElement('tr');
-  tr.innerHTML=
-   '<td dir="ltr"><strong>'+g.code+'</strong></td>'+
-   '<td dir="ltr">'+g.name+'</td>'+
-   '<td><span class="badge">'+cm+' cm × '+cnt+' Boy</span></td>';
-  orderRows.appendChild(tr);
-  lines.push(g.code+' | '+g.name+' | '+cm+' cm × '+cnt+' Boy');
- });
-
- const breakdown=Array.from(totals.entries())
-  .sort((a,b)=>b[0]-a[0])
-  .map(([cm,cnt])=>cm+' cm: '+cnt+' Boy')
-  .join(' | ');
- const modeLabel=mode==='auto'?'Otomatik (700 / 650 / 600 cm)':(Number(mode)/10)+' cm';
- const head='Mod: '+modeLabel+' | '+breakdown+' | Toplam: '+totalBars+' Boy';
- summary.textContent=head;
- lastOrderText=[head,...lines].join('\n');
-}
-
-document.getElementById('extract').onclick=async()=>{
- if(!img||!selection||selection.w<10||selection.h<10){
-  status.textContent='اختر صورة وحدد المنطقة أولاً.';
-  return;
- }
- const btn=document.getElementById('extract');
- btn.disabled=true;
- try{
-  showCrop();
-  const ocrCanvas=buildOcrCanvas();
-  status.textContent='جاري تجهيز محرك القراءة...';
-  if(typeof Tesseract==='undefined'){
-   throw Error('تعذر تحميل OCR. تحقق من الإنترنت.');
-  }
-  worker=await Tesseract.createWorker('tur',1,{
-   logger:m=>{
-    if(m.status==='recognizing text'){
-     status.textContent='استخراج النص: '+Math.round(m.progress*100)+'%';
-    }
-   }
+function renderRows() {
+  const tbody = document.getElementById('rows');
+  tbody.innerHTML = '';
+  parsedItems.forEach((it, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td dir="ltr">' + it.code + '</td>' +
+      '<td dir="ltr">' + it.name + '</td>' +
+      '<td><input type="number" value="' + it.length + '" data-i="' + idx + '" data-f="length"></td>' +
+      '<td><input type="number" value="' + it.qty + '" data-i="' + idx + '" data-f="qty"></td>' +
+      '<td><button type="button" class="red" data-del="' + idx + '" style="padding:6px 10px">X</button></td>';
+    tbody.appendChild(tr);
   });
-  try{
-   await worker.setParameters({
-    tessedit_pageseg_mode:'6',
-    preserve_interword_spaces:'1',
-    user_defined_dpi:'300'
-   });
-   const {data}=await worker.recognize(ocrCanvas);
-   const plain=(data&&data.text?data.text:'').trim();
-   const fullText=plain.split('\n').length>=3?plain:textFromWordCoords(data);
-   raw.value=fullText;
-   buildRows(fullText);
-   status.textContent='اكتمل الاستخراج الكامل ودمج المكرّر وحساب الطلبية.';
-  }finally{
-   await worker.terminate();
-   worker=null;
+  tbody.querySelectorAll('input').forEach(inp => {
+    inp.onchange = () => {
+      const i = Number(inp.dataset.i);
+      const f = inp.dataset.f;
+      parsedItems[i][f] = inp.value === '' ? '' : Number(inp.value);
+      renderOrder();
+    };
+  });
+  tbody.querySelectorAll('[data-del]').forEach(btn => {
+    btn.onclick = () => {
+      parsedItems.splice(Number(btn.dataset.del), 1);
+      renderRows();
+      renderOrder();
+    };
+  });
+}
+
+function pack(pieces, stockLen, blade) {
+  const sorted = [...pieces].sort((a, b) => b - a);
+  const bars = [];
+  sorted.forEach(len => {
+    if (len > stockLen) return;
+    let placed = false;
+    for (let i = 0; i < bars.length; i++) {
+      const used = bars[i].reduce((s, x) => s + x + blade, 0);
+      if (used + len <= stockLen) {
+        bars[i].push(len);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) bars.push([len]);
+  });
+  const waste = bars.reduce((tot, b) => {
+    const sum = b.reduce((s, x) => s + x, 0);
+    const loss = Math.max(0, b.length - 1) * blade;
+    return tot + Math.max(0, stockLen - sum - loss);
+  }, 0);
+  return { bars, waste };
+}
+
+function chooseStock(pieces, mode, blade) {
+  const maxLen = Math.max(...pieces);
+  if (mode !== 'auto') {
+    const fixed = Number(mode);
+    return { stockLen: fixed, ...pack(pieces, fixed, blade) };
   }
- }catch(e){
-  status.textContent='حدث خطأ: '+e.message;
- }finally{
-  btn.disabled=false;
- }
+  const list = [6000, 6500, 7000].filter(x => x >= maxLen);
+  if (!list.length) return { stockLen: 7000, bars: [], waste: 0 };
+  let best = null;
+  list.forEach(len => {
+    const res = pack(pieces, len, blade);
+    if (!best || res.waste < best.waste || (res.waste === best.waste && res.bars.length < best.bars.length)) {
+      best = { stockLen: len, ...res };
+    }
+  });
+  return best;
+}
+
+function renderOrder() {
+  const orderRows = document.getElementById('orderRows');
+  const summary = document.getElementById('orderSummary');
+  orderRows.innerHTML = '';
+  lastOrderText = '';
+
+  const mode = document.getElementById('stockLength').value;
+  const blade = Math.max(0, Number(document.getElementById('blade').value) || 0);
+  const groups = new Map();
+
+  parsedItems.forEach(it => {
+    const len = Number(it.length);
+    const qty = Number(it.qty);
+    if (!it.code || !(len > 0) || !(qty > 0)) return;
+    if (!groups.has(it.code)) groups.set(it.code, { code: it.code, name: it.name, pieces: [] });
+    for (let q = 0; q < qty; q++) groups.get(it.code).pieces.push(len);
+  });
+
+  if (!groups.size) {
+    summary.textContent = '';
+    return;
+  }
+
+  const totals = new Map();
+  const lines = [];
+  let totalBars = 0;
+
+  groups.forEach(g => {
+    const best = chooseStock(g.pieces, mode, blade);
+    const cnt = best.bars.length;
+    const cm = best.stockLen / 10;
+    totalBars += cnt;
+    totals.set(cm, (totals.get(cm) || 0) + cnt);
+
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td dir="ltr"><strong>' + g.code + '</strong></td>' +
+      '<td dir="ltr">' + g.name + '</td>' +
+      '<td><span class="badge">' + cm + ' cm × ' + cnt + ' Boy</span></td>';
+    orderRows.appendChild(tr);
+    lines.push(g.code + ' | ' + g.name + ' | ' + cm + ' cm × ' + cnt + ' Boy');
+  });
+
+  const breakdown = Array.from(totals.entries())
+    .sort((a, b) => b[0] - a[0])
+    .map(([cm, cnt]) => cm + ' cm: ' + cnt + ' Boy')
+    .join(' | ');
+  const modeLabel = mode === 'auto' ? 'Otomatik (700 / 650 / 600 cm)' : (Number(mode) / 10) + ' cm';
+  const head = 'Mod: ' + modeLabel + ' | ' + breakdown + ' | Toplam: ' + totalBars + ' Boy';
+  summary.textContent = head;
+  lastOrderText = [head, ...lines].join('\n');
+}
+
+document.getElementById('stockLength').onchange = renderOrder;
+document.getElementById('blade').onchange = renderOrder;
+
+document.getElementById('reparse').onclick = () => {
+  buildRows(raw.value);
+  status.textContent = 'تمت إعادة فرز النص.';
 };
 
-document.getElementById('reparse').onclick=()=>buildRows(raw.value);
-document.getElementById('stockLength').onchange=renderOrder;
-document.getElementById('blade').onchange=renderOrder;
-
-document.getElementById('copy').onclick=async()=>{
- if(!raw.value)return;
- try{
-  await navigator.clipboard.writeText(raw.value);
-  status.textContent='تم نسخ النص الخام.';
- }catch(e){status.textContent='تعذر النسخ. تحقق من صلاحية الحافظة.';}
+document.getElementById('copy').onclick = async () => {
+  if (!raw.value.trim()) return;
+  try {
+    await navigator.clipboard.writeText(raw.value);
+    status.textContent = 'تم نسخ النص الخام.';
+  } catch (_) {
+    status.textContent = 'تعذر النسخ التلقائي.';
+  }
 };
 
-document.getElementById('copyOrder').onclick=async()=>{
- if(!lastOrderText)return;
- try{
-  await navigator.clipboard.writeText(lastOrderText);
-  status.textContent='تم نسخ ملخص الطلبية.';
- }catch(e){status.textContent='تعذر النسخ. تحقق من صلاحية الحافظة.';}
+document.getElementById('copyOrder').onclick = async () => {
+  if (!lastOrderText) {
+    status.textContent = 'لا توجد طلبية لنسخها بعد.';
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(lastOrderText);
+    status.textContent = 'تم نسخ ملخص الطلبية.';
+  } catch (_) {
+    status.textContent = 'تعذر النسخ التلقائي.';
+  }
 };
 
-window.addEventListener('resize',()=>{
- if(img)resize();
-});
+document.getElementById('shareOrder').onclick = async () => {
+  if (!lastOrderText) {
+    status.textContent = 'لا توجد طلبية لمشاركتها بعد.';
+    return;
+  }
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: 'Sipariş Özeti',
+        text: lastOrderText
+      });
+      status.textContent = 'تمت مشاركة ملخص الطلبية.';
+      return;
+    } catch (_) {}
+  }
+  try {
+    await navigator.clipboard.writeText(lastOrderText);
+    status.textContent = 'المشاركة غير مدعومة في هذا المتصفح، تم نسخ الطلبية للحافظة.';
+  } catch (_) {
+    status.textContent = 'تعذرت المشاركة.';
+  }
+};
+
+document.getElementById('printOrder').onclick = () => {
+  if (!lastOrderText) {
+    status.textContent = 'لا توجد طلبية لطباعتها بعد.';
+    return;
+  }
+  window.print();
+};
+
+document.getElementById('extract').onclick = async () => {
+  if (!img || !selection || !crop.width || !crop.height) {
+    status.textContent = 'اختر صورة وحدد جدول البروفيلات أولاً.';
+    return;
+  }
+  if (typeof Tesseract === 'undefined') {
+    status.textContent = 'جاري تحميل محرك القراءة، انتظر لحظة ثم أعد الضغط.';
+    return;
+  }
+
+  const btn = document.getElementById('extract');
+  btn.disabled = true;
+  status.textContent = 'جاري تجهيز الصورة وقراءة الجدول...';
+
+  try {
+    if (!worker) {
+      worker = await Tesseract.createWorker('tur+eng', 1, {
+        workerPath: WORKER_URL,
+        corePath: CORE_URL,
+        langPath: LANG_URL,
+        workerBlobURL: true,
+        logger: m => {
+          if (m && typeof m.progress === 'number') {
+            status.textContent = 'جاري القراءة: ' + Math.round(m.progress * 100) + '%';
+          }
+        }
+      });
+      await worker.setParameters({
+        tessedit_pageseg_mode: '6',
+        preserve_interword_spaces: '1'
+      });
+    }
+
+    const ocrCanvas = buildOcrCanvas();
+    const res = await worker.recognize(ocrCanvas, {}, { blocks: true, text: true });
+    const text = textFromWordCoords(res.data);
+    raw.value = text;
+    buildRows(text);
+    status.textContent = 'اكتملت القراءة. راجع الأرقام والدمج ثم شارك أو اطبع الطلبية.';
+  } catch (err) {
+    status.textContent = 'حدث خطأ أثناء القراءة: ' + (err && err.message ? err.message : err);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+setMode('pan');
 </script>
 </body>
 </html>
