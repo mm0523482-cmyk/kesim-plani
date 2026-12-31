@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Tema Isıcamlı Sürme Sistem - Birleşik Ölçü, OCR & Kesim Planı</title>
   <script>
     (function () {
@@ -490,6 +492,10 @@
 </div>
 
 <script>
+  window.onerror = function (msg, url, line) {
+    alert('HATA: ' + msg + ' (Satir: ' + line + ')');
+  };
+
   const STORAGE_KEY = 'tema_merged_v1_ocr_data';
   const NO_COLOR_LABEL = 'Renksiz';
 
@@ -1070,7 +1076,7 @@
         selection = null;
       } else {
         showCrop();
-        ocrStatus.textContent = 'Alan seçildi. "Seçili Alanı Oku ve Ekle" butonuna basın.';
+        ocrStatus.textContent = 'Alan seçildi. Okuma butonuna basın.';
       }
     }
     ocrDraw();
@@ -1092,7 +1098,7 @@
       ocrResize();
       ocrFit();
       URL.revokeObjectURL(url);
-      ocrStatus.textContent = 'Resim hazır. "Alan Seç" moduna geçip tabloyu çerçeveleyin.';
+      ocrStatus.textContent = 'Resim hazır. Alan Seç moduna geçip tabloyu çerçeveleyin.';
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
@@ -1394,14 +1400,20 @@
       const warnHtml = valid ? '' : '<span class="warn-note">Eksik veya aralık dışı — düzenleyin</span>';
       return '<tr class="' + (valid ? '' : 'row-warn') + '">' +
         '<td><span class="src-badge" style="--sc:' + sc + '">OCR #' + it.sheetSeq + '</span></td>' +
-        '<td><input type="text" value="' + it.color + '" style="width:120px;padding:5px;" onchange="editOcrRow(' + idx + ', \'color\', this.value)" /></td>' +
+        '<td><input type="text" class="ocr-edit" data-oidx="' + idx + '" data-ofield="color" value="' + it.color + '" style="width:120px;padding:5px;" /></td>' +
         '<td class="code-cell">' + it.code + '</td>' +
         '<td class="name-cell">' + it.name + warnHtml + '</td>' +
-        '<td><input type="number" value="' + it.length + '" style="width:90px;padding:5px;" onchange="editOcrRow(' + idx + ', \'length\', this.value)" /></td>' +
-        '<td><input type="number" value="' + it.qty + '" style="width:70px;padding:5px;" onchange="editOcrRow(' + idx + ', \'qty\', this.value)" /></td>' +
+        '<td><input type="number" class="ocr-edit" data-oidx="' + idx + '" data-ofield="length" value="' + it.length + '" style="width:90px;padding:5px;" /></td>' +
+        '<td><input type="number" class="ocr-edit" data-oidx="' + idx + '" data-ofield="qty" value="' + it.qty + '" style="width:70px;padding:5px;" /></td>' +
         '<td><button type="button" class="btn-danger" style="padding:5px 9px;" onclick="deleteOcrRow(' + idx + ')">×</button></td>' +
         '</tr>';
     }).join('');
+
+    tbody.querySelectorAll('.ocr-edit').forEach(inp => {
+      inp.onchange = () => {
+        editOcrRow(Number(inp.dataset.oidx), inp.dataset.ofield, inp.value);
+      };
+    });
   }
 
   function editOcrRow(idx, field, val) {
@@ -1707,7 +1719,8 @@
   }
 
   function renderSettingsProfiles() {
-    document.getElementById('settingsProfileList').innerHTML = SETTINGS_PROFILE_CODES.map(p =>
+    const box = document.getElementById('settingsProfileList');
+    box.innerHTML = SETTINGS_PROFILE_CODES.map(p =>
       '<div class="prof-setting-item">' +
         '<div class="profile-img-box">' + getProfileVisual(p.code) + '</div>' +
         '<div style="flex:1;min-width:0;">' +
@@ -1715,11 +1728,17 @@
           '<div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + p.name + '</div>' +
           '<label style="display:inline-block;margin-top:4px;font-size:11px;color:var(--accent);cursor:pointer;font-weight:600;">' +
             '📷 Resim Seç' +
-            '<input type="file" accept="image/*" style="display:none;" onchange="uploadProfileImg(event, \'' + p.code + '\')" />' +
+            '<input type="file" accept="image/*" class="prof-file" data-pcode="' + p.code + '" style="display:none;" />' +
           '</label>' +
         '</div>' +
       '</div>'
     ).join('');
+
+    box.querySelectorAll('.prof-file').forEach(inp => {
+      inp.onchange = ev => {
+        uploadProfileImg(ev, inp.dataset.pcode);
+      };
+    });
   }
 
   function uploadProfileImg(e, code) {
