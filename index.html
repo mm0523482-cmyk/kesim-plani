@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>Profile OCR V4 - Sipariş</title>
+<title>Profile OCR V5 - Sipariş & Kesim Planı</title>
 <script>
 (function () {
   var s = document.createElement('script');
@@ -44,7 +44,7 @@ select,input[type=number],input[type=text]{width:100%;padding:8px;background:#0b
 #stage{width:100%;height:70vh;min-height:280px;max-height:760px;background:#080d18;border:2px solid #475569;border-radius:9px;overflow:hidden;position:relative;touch-action:none}
 #canvas{width:100%;height:100%;display:block;touch-action:none}
 #status{color:#93c5fd;line-height:1.7;margin-top:10px}
-textarea{width:100%;min-height:160px;background:#0b1220;color:white;border:1px solid #475569;border-radius:8px;padding:10px;direction:ltr;text-align:left}
+textarea{width:100%;min-height:150px;background:#0b1220;color:white;border:1px solid #475569;border-radius:8px;padding:10px;direction:ltr;text-align:left}
 label{display:block;color:#cbd5e1;margin:0 0 5px;font-size:13px}
 small{color:#94a3b8;line-height:1.7;display:block;margin-top:6px}
 .scroll{overflow:auto}
@@ -55,21 +55,44 @@ th{color:#93c5fd}
 .summary{color:#93c5fd;font-size:13px;margin-bottom:8px;line-height:1.6}
 #crop{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#080d18;border-radius:8px}
 
+.sheets-strip{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
+.sheet-chip{background:#0b1220;border:1px solid #475569;border-right:5px solid var(--sc,#2563eb);border-radius:8px;padding:6px 10px;font-size:12px;display:flex;align-items:center;gap:8px}
+.sheet-num{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--sc,#2563eb);color:#fff;font-weight:bold}
+.chip-x{background:#b91c1c;color:#fff;border:0;border-radius:5px;padding:2px 7px;font-size:11px;cursor:pointer}
+
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tab-btn{background:#0b1220;color:#cbd5e1;border:1px solid #475569;padding:10px;border-radius:8px;font-weight:bold;cursor:pointer}
+.tab-btn.active{background:#2563eb;color:#fff;border-color:#2563eb}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+
+.cut-group{background:#0b1220;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px}
+.cut-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;direction:ltr;text-align:left}
+.cut-title{font-weight:bold;color:#f8fafc;font-size:13px}
+.cut-sub{color:#93c5fd;font-size:12px}
+.bar-row{background:#162033;border:1px solid #334155;border-radius:7px;padding:7px 9px;margin-bottom:6px;font-size:13px;direction:ltr;text-align:left;line-height:1.7}
+.bar-row:last-child{margin-bottom:0}
+.bar-idx{color:#93c5fd;font-weight:bold;margin-right:6px}
+.cut-chip{display:inline-flex;align-items:center;gap:4px;background:#0f172a;border:1px solid #475569;border-radius:6px;padding:2px 7px;margin:2px 4px 2px 0;font-size:12px}
+.sh-dot{display:inline-block;padding:0 5px;border-radius:4px;background:var(--sc,#2563eb);color:#fff;font-size:11px;font-weight:bold}
+.waste-tag{color:#fbbf24;font-size:11px;margin-left:6px}
+
 @media print {
   body{background:#fff;color:#000;padding:0}
   .card{display:none;border:0;background:#fff;padding:0}
-  #orderCard{display:block}
-  #orderCard h3,#orderCard .summary,#orderCard th,#orderCard td{color:#000}
-  #orderCard table{min-width:0;width:100%;border:1px solid #999}
-  #orderCard th,#orderCard td{border:1px solid #999;padding:7px}
-  #orderCard .badge{background:#eee;color:#000;border:1px solid #666}
+  #outputCard{display:block}
+  #outputCard h3,#outputCard .summary,#outputCard th,#outputCard td,#outputCard .cut-title,#outputCard .cut-sub,#outputCard .bar-row{color:#000}
+  #outputCard .cut-group,#outputCard .bar-row,#outputCard .cut-chip{background:#fff;border-color:#999}
+  #outputCard table{min-width:0;width:100%;border:1px solid #999}
+  #outputCard th,#outputCard td{border:1px solid #999;padding:7px}
+  #outputCard .badge{background:#eee;color:#000;border:1px solid #666}
   .no-print{display:none !important}
 }
 </style>
 </head>
 <body>
 <main>
-<h2>قارئ البروفيلات والطلبيات – V4</h2>
+<h2>قارئ البروفيلات والطلبيات وطريقة القص – V5</h2>
 
 <div class="card">
 <div class="settings">
@@ -88,7 +111,7 @@ th{color:#93c5fd}
   </div>
 </div>
 
-<label class="upload" for="file">اختيار صورة جديدة</label>
+<label class="upload" for="file">اختيار صورة ورقة جديدة (تُضاف برقم #1، #2...)</label>
 <input id="file" type="file" accept="image/*">
 
 <div class="controls">
@@ -105,8 +128,7 @@ th{color:#93c5fd}
 
 <small>
 وضع التحريك: اسحب الصورة بإصبعك بحرية حتى الأطراف.
-وضع التحديد: اسحب مستطيلاً حول جدول البروفيلات.
-يمكنك التكبير قبل التحديد.
+وضع التحديد: اسحب مستطيلاً حول جدول البروفيلات ثم اضغط استخراج لإضافتها كـ #1 أو #2.
 </small>
 
 <div id="stage">
@@ -116,8 +138,10 @@ th{color:#93c5fd}
 <div id="status">اختر صورة للبدء.</div>
 
 <button id="extract" class="green" type="button" style="width:100%;margin-top:10px">
-استخراج النص من المنطقة المحددة
+استخراج وإضافة الورقة الحالية
 </button>
+
+<div id="sheetsStrip" class="sheets-strip"></div>
 </div>
 
 <div class="card">
@@ -129,7 +153,7 @@ th{color:#93c5fd}
 <h3>النص الخام المستخرج</h3>
 <textarea id="raw" placeholder="النص المستخرج سيظهر هنا"></textarea>
 <div class="controls" style="grid-template-columns:1fr 1fr">
-  <button id="reparse" class="orange" type="button">إعادة فرز النص</button>
+  <button id="reparse" class="orange" type="button">إعادة فرز النص كـ ورقة</button>
   <button id="copy" type="button">نسخ النص</button>
 </div>
 </div>
@@ -140,6 +164,8 @@ th{color:#93c5fd}
 <table>
 <thead>
 <tr>
+<th>ورقة</th>
+<th>اللون</th>
 <th>CODE</th>
 <th>NAME</th>
 <th>LENGTH_MM</th>
@@ -150,29 +176,45 @@ th{color:#93c5fd}
 <tbody id="rows"></tbody>
 </table>
 </div>
-<small>تُجمع الصفوف المتطابقة في الكود والمقاس تلقائياً، ويمكنك تعديل أي قيمة وسيتحدّث جدول الطلبية فوراً.</small>
+<small>تُجمع الصفوف المتطابقة في الورقة واللون والكود والمقاس تلقائياً، وأي تعديل يحدّث التبويبتَين فوراً.</small>
 </div>
 
-<div class="card" id="orderCard">
-<h3>ملخص الطلبية (Sipariş Özeti)</h3>
-<div id="orderSummary" class="summary"></div>
-<div class="scroll">
-<table>
-<thead>
-<tr>
-<th>CODE</th>
-<th>NAME</th>
-<th>الكمية المطلوبة</th>
-</tr>
-</thead>
-<tbody id="orderRows"></tbody>
-</table>
+<div class="card" id="outputCard">
+<div class="tabs no-print">
+  <button type="button" class="tab-btn active" data-tab="orderPane">الطلبية (Sipariş Özeti)</button>
+  <button type="button" class="tab-btn" data-tab="cutPane">طريقة القص (Kesim Planı)</button>
 </div>
+
+<div id="orderPane" class="tab-pane active">
+  <h3>ملخص الطلبية (Sipariş Özeti)</h3>
+  <div id="orderSummary" class="summary"></div>
+  <div class="scroll">
+  <table>
+  <thead>
+  <tr>
+  <th>اللون</th>
+  <th>CODE</th>
+  <th>NAME</th>
+  <th>الكمية المطلوبة</th>
+  </tr>
+  </thead>
+  <tbody id="orderRows"></tbody>
+  </table>
+  </div>
+</div>
+
+<div id="cutPane" class="tab-pane">
+  <h3>طريقة القص التفصيلية (Kesim Planı)</h3>
+  <div id="cutSummary" class="summary"></div>
+  <div id="cutContainer"></div>
+</div>
+
 <div class="actions-3 no-print">
-  <button id="copyOrder" class="green" type="button">نسخ الطلبية</button>
-  <button id="shareOrder" class="purple" type="button">مشاركة</button>
-  <button id="printOrder" class="gray" type="button">طباعة</button>
+  <button id="copyActive" class="green" type="button">نسخ</button>
+  <button id="shareActive" class="purple" type="button">مشاركة</button>
+  <button id="printActive" class="gray" type="button">طباعة</button>
 </div>
+<button id="resetAll" class="red no-print" type="button" style="width:100%;margin-top:8px">مسح جميع الأوراق والبدء من جديد</button>
 </div>
 </main>
 
@@ -181,6 +223,11 @@ const CDN_HOST = ['cdn', 'jsdelivr', 'net'].join('.');
 const WORKER_URL = 'https://' + CDN_HOST + '/npm/tesseract.js@5.1.1/dist/worker.min.js';
 const CORE_URL = 'https://' + CDN_HOST + '/npm/tesseract.js-core@5.1.0';
 const LANG_URL = 'https://' + ['tessdata', 'projectnaptha', 'com'].join('.') + '/4.0.0';
+
+const SHEET_COLORS = [
+  '#2563eb', '#16a34a', '#d97706', '#9333ea',
+  '#e11d48', '#0891b2', '#65a30d', '#c2410c'
+];
 
 const names = {
   'T.2351': '3 KANALLI ÜST KASA',
@@ -204,6 +251,7 @@ const names = {
 const TRIPLE_SET = new Set(['T.2357', 'T.2358', 'T.2367']);
 const triple = 'T.2357 / T.2358 / T.2367';
 const tripleName = names['T.2357'] + ' / ' + names['T.2358'] + ' / ' + names['T.2367'];
+const NO_COLOR_LABEL = 'بلا لون';
 
 const stage = document.getElementById('stage');
 const canvas = document.getElementById('canvas');
@@ -222,8 +270,17 @@ let dragging = false;
 let start = null;
 let last = null;
 let worker = null;
+
+let sheets = [];
+let nextSheetSeq = 1;
 let parsedItems = [];
+let activeTab = 'orderPane';
 let lastOrderText = '';
+let lastCutText = '';
+
+function sheetColor(seq) {
+  return SHEET_COLORS[(seq - 1) % SHEET_COLORS.length];
+}
 
 function resize() {
   const r = stage.getBoundingClientRect();
@@ -371,7 +428,7 @@ function stopDrag() {
       status.textContent = 'التحديد صغير جداً. حاول مرة أخرى.';
     } else {
       showCrop();
-      status.textContent = 'تم التحديد. اضغط زر استخراج النص من المنطقة المحددة.';
+      status.textContent = 'تم التحديد. اضغط زر استخراج وإضافة الورقة الحالية.';
     }
   }
   draw();
@@ -427,9 +484,6 @@ document.getElementById('file').onchange = e => {
     crop.width = 0;
     crop.height = 0;
     raw.value = '';
-    parsedItems = [];
-    renderRows();
-    renderOrder();
     resize();
     fit();
     URL.revokeObjectURL(url);
@@ -583,6 +637,20 @@ function textFromWordCoords(data) {
     .join('\n');
 }
 
+function cleanColor(val) {
+  const s = String(val || '')
+    .replace(/S[Iİ1]PAR[Iİ1][SŞ].*$/i, '')
+    .replace(/TESL[Iİ1]M.*$/i, '')
+    .replace(/TAR[Iİ1]H[Iİ1].*$/i, '')
+    .replace(/M[UÜ][SŞ]TER[Iİ1].*$/i, '')
+    .replace(/NUMARAS.*$/i, '')
+    .replace(/[,:;|_=+]+/g, ' ')
+    .trim();
+  if (!s || /^[-–—.]+$/.test(s)) return NO_COLOR_LABEL;
+  if (/^(SIPARIS|TARIH|TESLIM|MUSTERI|NUMARA|BOYA|KODU|PRESS)/i.test(s)) return NO_COLOR_LABEL;
+  return s.toUpperCase();
+}
+
 function codesIn(line) {
   const s = String(line || '')
     .toUpperCase()
@@ -609,8 +677,48 @@ function extractNumbersFromBlock(blockText) {
   return nums;
 }
 
-function buildRows(text) {
+function resolveLengthAndQty(nums) {
+  if (!nums.length) return { length: '', qty: '' };
+  if (nums.length >= 3 && nums[0] < 100 && nums[1] >= 100) {
+    return { length: nums[1], qty: nums[2] };
+  }
+  let length = nums[0];
+  let qty = nums.length >= 2 ? nums[1] : '';
+  if (qty !== '' && length < 100 && qty >= 100) {
+    const tmp = length;
+    length = qty;
+    qty = tmp;
+  }
+  return { length, qty };
+}
+
+function appendSheetFromText(text) {
   const lines = String(text || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  let width = '-';
+  let height = '-';
+  let sysQty = '1';
+  let color = NO_COLOR_LABEL;
+
+  for (const line of lines) {
+    const up = line.toUpperCase();
+    if (width === '-' && /GEN[Iİ1][SŞ]L[Iİ1]K/.test(up) && !/KANAT/.test(up)) {
+      const m = line.match(/\b(\d{3,5})\b/);
+      if (m) width = m[1];
+    }
+    if (height === '-' && /Y[UÜ]KSEKL[Iİ1]K/.test(up) && !/KANAT/.test(up)) {
+      const m = line.match(/\b(\d{3,5})\b/);
+      if (m) height = m[1];
+    }
+    if (/(?:S[Iİ1]STEM\s+|^\s*M?\s*)ADET\b/.test(up) && !/KES[Iİ1]M|ALAN/.test(up)) {
+      const m = line.match(/\b(\d{1,3})\b/);
+      if (m) sysQty = m[1];
+    }
+    if (/(?:BOYA\s+)?KODU\b/.test(up) && !/PROF[Iİ1]L/.test(up)) {
+      color = cleanColor(line.replace(/.*KODU\b/i, ''));
+    }
+  }
+
+  const seq = nextSheetSeq++;
   const merged = new Map();
 
   for (let i = 0; i < lines.length; i++) {
@@ -641,20 +749,45 @@ function buildRows(text) {
     const name = isTriple ? tripleName : (names[code] || 'PROFİL');
 
     const nums = extractNumbersFromBlock(block);
-    const length = nums.length >= 1 ? nums[0] : '';
-    const qty = nums.length >= 2 ? nums[1] : '';
+    const { length, qty } = resolveLengthAndQty(nums);
 
-    const mapKey = length !== '' && qty !== '' ? code + '|' + length : code + '|row_' + i;
+    const mapKey = length !== '' && qty !== ''
+      ? seq + '|' + color + '|' + code + '|' + length
+      : seq + '|' + code + '|row_' + i;
+
     if (length !== '' && qty !== '' && merged.has(mapKey)) {
       merged.get(mapKey).qty = Number(merged.get(mapKey).qty) + Number(qty);
     } else {
-      merged.set(mapKey, { code, name, length, qty });
+      merged.set(mapKey, { sheetSeq: seq, color, code, name, length, qty });
     }
   }
 
-  parsedItems = Array.from(merged.values());
-  renderRows();
-  renderOrder();
+  sheets.push({ seq, width, height, sysQty, color });
+  parsedItems.push(...merged.values());
+  renderAll();
+}
+
+function renderSheetsStrip() {
+  const strip = document.getElementById('sheetsStrip');
+  strip.innerHTML = '';
+  sheets.forEach(sh => {
+    const div = document.createElement('div');
+    div.className = 'sheet-chip';
+    div.style.setProperty('--sc', sheetColor(sh.seq));
+    div.innerHTML =
+      '<span class="sheet-num">#' + sh.seq + '</span>' +
+      '<span>' + sh.width + '×' + sh.height + ' | العدد: ' + sh.sysQty + ' | ' + sh.color + '</span>' +
+      '<button type="button" class="chip-x" data-del-sheet="' + sh.seq + '">×</button>';
+    strip.appendChild(div);
+  });
+  strip.querySelectorAll('[data-del-sheet]').forEach(btn => {
+    btn.onclick = () => {
+      const seq = Number(btn.dataset.delSheet);
+      sheets = sheets.filter(s => s.seq !== seq);
+      parsedItems = parsedItems.filter(it => it.sheetSeq !== seq);
+      renderAll();
+    };
+  });
 }
 
 function renderRows() {
@@ -663,6 +796,8 @@ function renderRows() {
   parsedItems.forEach((it, idx) => {
     const tr = document.createElement('tr');
     tr.innerHTML =
+      '<td><span class="sh-dot" style="--sc:' + sheetColor(it.sheetSeq) + '">#' + it.sheetSeq + '</span></td>' +
+      '<td><input type="text" value="' + it.color + '" data-i="' + idx + '" data-f="color"></td>' +
       '<td dir="ltr">' + it.code + '</td>' +
       '<td dir="ltr">' + it.name + '</td>' +
       '<td><input type="number" value="' + it.length + '" data-i="' + idx + '" data-f="length"></td>' +
@@ -674,54 +809,58 @@ function renderRows() {
     inp.onchange = () => {
       const i = Number(inp.dataset.i);
       const f = inp.dataset.f;
-      parsedItems[i][f] = inp.value === '' ? '' : Number(inp.value);
-      renderOrder();
+      if (f === 'color') {
+        parsedItems[i].color = inp.value.trim() || NO_COLOR_LABEL;
+      } else {
+        parsedItems[i][f] = inp.value === '' ? '' : Number(inp.value);
+      }
+      renderOutputs();
     };
   });
   tbody.querySelectorAll('[data-del]').forEach(btn => {
     btn.onclick = () => {
       parsedItems.splice(Number(btn.dataset.del), 1);
-      renderRows();
-      renderOrder();
+      renderAll();
     };
   });
 }
 
-function pack(pieces, stockLen, blade) {
-  const sorted = [...pieces].sort((a, b) => b - a);
+function packDetailed(pieces, stockLen, blade) {
+  const sorted = [...pieces].sort((a, b) => b.len - a.len);
   const bars = [];
-  sorted.forEach(len => {
-    if (len > stockLen) return;
+  sorted.forEach(piece => {
+    if (piece.len > stockLen) return;
     let placed = false;
     for (let i = 0; i < bars.length; i++) {
-      const used = bars[i].reduce((s, x) => s + x + blade, 0);
-      if (used + len <= stockLen) {
-        bars[i].push(len);
+      const used = bars[i].reduce((s, x) => s + x.len + blade, 0);
+      if (used + piece.len <= stockLen) {
+        bars[i].push(piece);
         placed = true;
         break;
       }
     }
-    if (!placed) bars.push([len]);
+    if (!placed) bars.push([piece]);
   });
-  const waste = bars.reduce((tot, b) => {
-    const sum = b.reduce((s, x) => s + x, 0);
+  const barWastes = bars.map(b => {
+    const sum = b.reduce((s, x) => s + x.len, 0);
     const loss = Math.max(0, b.length - 1) * blade;
-    return tot + Math.max(0, stockLen - sum - loss);
-  }, 0);
-  return { bars, waste };
+    return Math.max(0, stockLen - sum - loss);
+  });
+  const waste = barWastes.reduce((a, b) => a + b, 0);
+  return { bars, barWastes, waste };
 }
 
 function chooseStock(pieces, mode, blade) {
-  const maxLen = Math.max(...pieces);
+  const maxLen = Math.max(...pieces.map(p => p.len));
   if (mode !== 'auto') {
     const fixed = Number(mode);
-    return { stockLen: fixed, ...pack(pieces, fixed, blade) };
+    return { stockLen: fixed, ...packDetailed(pieces, fixed, blade) };
   }
   const list = [6000, 6500, 7000].filter(x => x >= maxLen);
-  if (!list.length) return { stockLen: 7000, bars: [], waste: 0 };
+  if (!list.length) return { stockLen: 7000, bars: [], barWastes: [], waste: 0 };
   let best = null;
   list.forEach(len => {
-    const res = pack(pieces, len, blade);
+    const res = packDetailed(pieces, len, blade);
     if (!best || res.waste < best.waste || (res.waste === best.waste && res.bars.length < best.bars.length)) {
       best = { stockLen: len, ...res };
     }
@@ -729,11 +868,16 @@ function chooseStock(pieces, mode, blade) {
   return best;
 }
 
-function renderOrder() {
+function renderOutputs() {
   const orderRows = document.getElementById('orderRows');
-  const summary = document.getElementById('orderSummary');
+  const orderSummary = document.getElementById('orderSummary');
+  const cutSummary = document.getElementById('cutSummary');
+  const cutContainer = document.getElementById('cutContainer');
+
   orderRows.innerHTML = '';
+  cutContainer.innerHTML = '';
   lastOrderText = '';
+  lastCutText = '';
 
   const mode = document.getElementById('stockLength').value;
   const blade = Math.max(0, Number(document.getElementById('blade').value) || 0);
@@ -742,21 +886,33 @@ function renderOrder() {
   parsedItems.forEach(it => {
     const len = Number(it.length);
     const qty = Number(it.qty);
+    const col = (it.color || NO_COLOR_LABEL).trim();
     if (!it.code || !(len > 0) || !(qty > 0)) return;
-    if (!groups.has(it.code)) groups.set(it.code, { code: it.code, name: it.name, pieces: [] });
-    for (let q = 0; q < qty; q++) groups.get(it.code).pieces.push(len);
+    const key = col + '||' + it.code + '||' + it.name;
+    if (!groups.has(key)) {
+      groups.set(key, { color: col, code: it.code, name: it.name, pieces: [] });
+    }
+    for (let q = 0; q < qty; q++) {
+      groups.get(key).pieces.push({ len, sheetSeq: it.sheetSeq });
+    }
   });
 
   if (!groups.size) {
-    summary.textContent = '';
+    orderSummary.textContent = '';
+    cutSummary.textContent = '';
     return;
   }
 
+  const sortedGroups = Array.from(groups.values()).sort((a, b) =>
+    a.color.localeCompare(b.color, 'ar') || a.code.localeCompare(b.code)
+  );
+
   const totals = new Map();
-  const lines = [];
+  const orderLines = [];
+  const cutLines = [];
   let totalBars = 0;
 
-  groups.forEach(g => {
+  sortedGroups.forEach(g => {
     const best = chooseStock(g.pieces, mode, blade);
     const cnt = best.bars.length;
     const cm = best.stockLen / 10;
@@ -765,11 +921,56 @@ function renderOrder() {
 
     const tr = document.createElement('tr');
     tr.innerHTML =
+      '<td>' + g.color + '</td>' +
       '<td dir="ltr"><strong>' + g.code + '</strong></td>' +
       '<td dir="ltr">' + g.name + '</td>' +
       '<td><span class="badge">' + cm + ' cm × ' + cnt + ' Boy</span></td>';
     orderRows.appendChild(tr);
-    lines.push(g.code + ' | ' + g.name + ' | ' + cm + ' cm × ' + cnt + ' Boy');
+    orderLines.push('[' + g.color + '] ' + g.code + ' | ' + g.name + ' | ' + cm + ' cm × ' + cnt + ' Boy');
+
+    const groupDiv = document.createElement('div');
+    groupDiv.className = 'cut-group';
+    let barsHtml = '';
+    const groupTextLines = ['[' + g.color + '] ' + g.code + ' — ' + g.name + ' (' + cm + ' cm × ' + cnt + ' Boy)'];
+
+    best.bars.forEach((bar, bIdx) => {
+      const groupedCuts = new Map();
+      bar.forEach(pc => {
+        const ck = pc.len + '|' + pc.sheetSeq;
+        groupedCuts.set(ck, (groupedCuts.get(ck) || 0) + 1);
+      });
+
+      const chips = [];
+      const textParts = [];
+      groupedCuts.forEach((cQty, ck) => {
+        const [lenStr, seqStr] = ck.split('|');
+        chips.push(
+          '<span class="cut-chip">' +
+          '<span class="sh-dot" style="--sc:' + sheetColor(Number(seqStr)) + '">#' + seqStr + '</span>' +
+          '<strong>' + lenStr + '</strong> (' + cQty + ')' +
+          '</span>'
+        );
+        textParts.push('[#' + seqStr + '] ' + lenStr + ' (' + cQty + ')');
+      });
+
+      const wasteMm = best.barWastes[bIdx] || 0;
+      barsHtml +=
+        '<div class="bar-row">' +
+        '<span class="bar-idx">Boy ' + (bIdx + 1) + ':</span>' +
+        chips.join(' + ') +
+        '<span class="waste-tag">Fire: ' + wasteMm + ' mm</span>' +
+        '</div>';
+      groupTextLines.push('  Boy ' + (bIdx + 1) + ': ' + textParts.join(' + ') + ' | Fire: ' + wasteMm + ' mm');
+    });
+
+    groupDiv.innerHTML =
+      '<div class="cut-head">' +
+      '<div class="cut-title">[' + g.color + '] ' + g.code + ' — ' + g.name + '</div>' +
+      '<div class="cut-sub">' + cm + ' cm × ' + cnt + ' Boy</div>' +
+      '</div>' +
+      barsHtml;
+    cutContainer.appendChild(groupDiv);
+    cutLines.push(groupTextLines.join('\n'));
   });
 
   const breakdown = Array.from(totals.entries())
@@ -778,16 +979,34 @@ function renderOrder() {
     .join(' | ');
   const modeLabel = mode === 'auto' ? 'Otomatik (700 / 650 / 600 cm)' : (Number(mode) / 10) + ' cm';
   const head = 'Mod: ' + modeLabel + ' | ' + breakdown + ' | Toplam: ' + totalBars + ' Boy';
-  summary.textContent = head;
-  lastOrderText = [head, ...lines].join('\n');
+
+  orderSummary.textContent = head;
+  cutSummary.textContent = head;
+  lastOrderText = [head, ...orderLines].join('\n');
+  lastCutText = [head, ...cutLines].join('\n\n');
 }
 
-document.getElementById('stockLength').onchange = renderOrder;
-document.getElementById('blade').onchange = renderOrder;
+function renderAll() {
+  renderSheetsStrip();
+  renderRows();
+  renderOutputs();
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === activeTab));
+  };
+});
+
+document.getElementById('stockLength').onchange = renderOutputs;
+document.getElementById('blade').onchange = renderOutputs;
 
 document.getElementById('reparse').onclick = () => {
-  buildRows(raw.value);
-  status.textContent = 'تمت إعادة فرز النص.';
+  if (!raw.value.trim()) return;
+  appendSheetFromText(raw.value);
+  status.textContent = 'تمت إضافة النص كـ ورقة #' + (nextSheetSeq - 1) + '.';
 };
 
 document.getElementById('copy').onclick = async () => {
@@ -800,48 +1019,63 @@ document.getElementById('copy').onclick = async () => {
   }
 };
 
-document.getElementById('copyOrder').onclick = async () => {
-  if (!lastOrderText) {
-    status.textContent = 'لا توجد طلبية لنسخها بعد.';
+function currentExportText() {
+  return activeTab === 'cutPane' ? lastCutText : lastOrderText;
+}
+
+document.getElementById('copyActive').onclick = async () => {
+  const txt = currentExportText();
+  if (!txt) {
+    status.textContent = 'لا توجد بيانات لنسخها بعد.';
     return;
   }
   try {
-    await navigator.clipboard.writeText(lastOrderText);
-    status.textContent = 'تم نسخ ملخص الطلبية.';
+    await navigator.clipboard.writeText(txt);
+    status.textContent = activeTab === 'cutPane' ? 'تم نسخ طريقة القص.' : 'تم نسخ ملخص الطلبية.';
   } catch (_) {
     status.textContent = 'تعذر النسخ التلقائي.';
   }
 };
 
-document.getElementById('shareOrder').onclick = async () => {
-  if (!lastOrderText) {
-    status.textContent = 'لا توجد طلبية لمشاركتها بعد.';
+document.getElementById('shareActive').onclick = async () => {
+  const txt = currentExportText();
+  if (!txt) {
+    status.textContent = 'لا توجد بيانات لمشاركتها بعد.';
     return;
   }
   if (navigator.share) {
     try {
       await navigator.share({
-        title: 'Sipariş Özeti',
-        text: lastOrderText
+        title: activeTab === 'cutPane' ? 'Kesim Planı' : 'Sipariş Özeti',
+        text: txt
       });
-      status.textContent = 'تمت مشاركة ملخص الطلبية.';
+      status.textContent = 'تمت المشاركة بنجاح.';
       return;
     } catch (_) {}
   }
   try {
-    await navigator.clipboard.writeText(lastOrderText);
-    status.textContent = 'المشاركة غير مدعومة في هذا المتصفح، تم نسخ الطلبية للحافظة.';
+    await navigator.clipboard.writeText(txt);
+    status.textContent = 'المشاركة غير مدعومة، تم النسخ للحافظة.';
   } catch (_) {
     status.textContent = 'تعذرت المشاركة.';
   }
 };
 
-document.getElementById('printOrder').onclick = () => {
-  if (!lastOrderText) {
-    status.textContent = 'لا توجد طلبية لطباعتها بعد.';
+document.getElementById('printActive').onclick = () => {
+  if (!currentExportText()) {
+    status.textContent = 'لا توجد بيانات للطباعة بعد.';
     return;
   }
   window.print();
+};
+
+document.getElementById('resetAll').onclick = () => {
+  sheets = [];
+  parsedItems = [];
+  nextSheetSeq = 1;
+  raw.value = '';
+  renderAll();
+  status.textContent = 'تم مسح جميع الأوراق والبدء من جديد.';
 };
 
 document.getElementById('extract').onclick = async () => {
@@ -881,8 +1115,8 @@ document.getElementById('extract').onclick = async () => {
     const res = await worker.recognize(ocrCanvas, {}, { blocks: true, text: true });
     const text = textFromWordCoords(res.data);
     raw.value = text;
-    buildRows(text);
-    status.textContent = 'اكتملت القراءة. راجع الأرقام والدمج ثم شارك أو اطبع الطلبية.';
+    appendSheetFromText(text);
+    status.textContent = 'تمت قراءة وإضافة الورقة #' + (nextSheetSeq - 1) + ' بنجاح.';
   } catch (err) {
     status.textContent = 'حدث خطأ أثناء القراءة: ' + (err && err.message ? err.message : err);
   } finally {
