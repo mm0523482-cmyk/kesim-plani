@@ -8,7 +8,14 @@
   <script>
     (function () {
       var s = document.createElement('script');
-      s.src = 'https://jsdelivr.net';
+      s.src = [
+        'https:/',
+        'cdn.' + 'jsdelivr' + '.net',
+        'npm',
+        'tesseract.js@5.1.1',
+        'dist',
+        'tesseract.min.js'
+      ].join('/');
       document.head.appendChild(s);
     })();
   </script>
@@ -267,7 +274,6 @@
     <button type="button" class="main-tab-btn" data-pane="panePlan">3. Sipariş Özeti & Kesim Planı</button>
   </div>
 
-  <!-- PANE 1: TEMA V1 MEASURE & POZ -->
   <section id="paneMeasure" class="main-pane active">
     <div class="panel no-print">
       <div class="input-grid">
@@ -318,7 +324,6 @@
     <div id="pozContainer"></div>
   </section>
 
-  <!-- PANE 2: OCR READER -->
   <section id="paneOcr" class="main-pane">
     <div class="panel no-print">
       <div class="btn-group" style="margin-bottom:10px;">
@@ -332,7 +337,7 @@
         <button type="button" class="btn-danger" onclick="ocrClearSel()">✖ Seçimi Sil</button>
       </div>
       <div style="font-size:12px; color:var(--muted);">
-        İpucu: Profil çizim sütununu (Profil Kodu şekli) dışarıda bırakıp kod, ad, kesim ölçüsü ve adet sütunlarını seçerseniz okuma doğruluğu en yüksek seviyede olur.
+        İpucu: Profil çizim sütununu dışarıda bırakıp kod, ad, kesim ölçüsü ve adet sütunlarını seçerseniz okuma doğruluğu en yüksek seviyede olur.
       </div>
       <div id="stage"><canvas id="canvas"></canvas></div>
       <div id="ocrStatus">Başlamak için bir tablo resmi seçin.</div>
@@ -380,7 +385,6 @@
     </div>
   </section>
 
-  <!-- PANE 3: COMBINED ORDER & CUT PLAN -->
   <section id="panePlan" class="main-pane">
     <div class="panel no-print">
       <div class="cut-settings-grid">
@@ -431,7 +435,6 @@
   </section>
 </div>
 
-<!-- Settings Modal -->
 <div class="modal-backdrop" id="settingsModal">
   <div class="modal">
     <div class="modal-header">
@@ -562,6 +565,7 @@
   ];
 
   const SHEET_COLORS = ['#0284c7', '#16a34a', '#d97706', '#9333ea', '#e11d48', '#0891b2', '#65a30d'];
+  const SVG_NS = ['http:/', 'www.w3.org', '2000', 'svg'].join('/');
 
   let state = {
     companyName: 'TEMA ALÜMİNYUM SİSTEMLERİ',
@@ -588,17 +592,17 @@
   function getProfileVisual(code) {
     const norm = normalizeProfileCode(code);
     const custom = state.customImages[norm] || (norm === TRIPLE_CODE ? state.customImages['T.2357 / 58 / 67'] : '');
-    if (custom) return `<img src="${custom}" alt="${norm}" />`;
+    if (custom) return '<img src="' + custom + '" alt="' + norm + '" />';
     const label = norm.split(' ')[0];
-    return `<svg viewBox="0 0 80 56" xmlns="http://w3.org">
-      <rect x="6" y="8" width="68" height="40" rx="3" fill="#e2e8f0" stroke="#1e3a8a" stroke-width="2"/>
-      <path d="M14 48 V18 H26 V48 M34 48 V18 H46 V48 M54 48 V18 H66 V48" fill="none" stroke="#334155" stroke-width="2"/>
-      <text x="40" y="15" font-size="8" font-weight="bold" text-anchor="middle" fill="#1e3a8a">${label}</text>
-    </svg>`;
+    return '<svg viewBox="0 0 80 56" xmlns="' + SVG_NS + '">' +
+      '<rect x="6" y="8" width="68" height="40" rx="3" fill="#e2e8f0" stroke="#1e3a8a" stroke-width="2"/>' +
+      '<path d="M14 48 V18 H26 V48 M34 48 V18 H46 V48 M54 48 V18 H66 V48" fill="none" stroke="#334155" stroke-width="2"/>' +
+      '<text x="40" y="15" font-size="8" font-weight="bold" text-anchor="middle" fill="#1e3a8a">' + label + '</text>' +
+      '</svg>';
   }
 
   function getDefaultLogoSvg() {
-    const svg = '<svg xmlns="http://w3.org" viewBox="0 0 80 80"><rect width="80" height="80" rx="12" fill="#1e3a8a"/><text x="40" y="48" font-family="Arial" font-size="22" font-weight="bold" fill="#fff" text-anchor="middle">TEMA</text></svg>';
+    const svg = '<svg xmlns="' + SVG_NS + '" viewBox="0 0 80 80"><rect width="80" height="80" rx="12" fill="#1e3a8a"/><text x="40" y="48" font-family="Arial" font-size="22" font-weight="bold" fill="#fff" text-anchor="middle">TEMA</text></svg>';
     return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
   }
 
@@ -736,7 +740,7 @@
       ];
       camW = baza + 28; camH = H - 145; camQty = 4 * Q;
     }
-    return { rows, cam: { w: camW, h: camH, qty: camQty } };
+    return { rows: rows, cam: { w: camW, h: camH, qty: camQty } };
   }
 
   function renderHeader() {
@@ -753,8 +757,8 @@
     const sel = document.getElementById('inColor');
     const prev = sel.value;
     sel.innerHTML = state.colors.map(c => {
-      const label = `${c.code} - ${c.name}`;
-      return `<option value="${label}">${label}</option>`;
+      const label = c.code + ' - ' + c.name;
+      return '<option value="' + label + '">' + label + '</option>';
     }).join('');
     if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
   }
@@ -770,69 +774,46 @@
       const calc = calculateSystem(poz.sys, poz.width, poz.height, poz.qty);
       const rowsHtml = calc.rows.map(r => {
         const totalM = ((r.cut * r.qty) / 1000).toFixed(2);
-        return `<tr>
-          <td class="code-cell">${r.code}</td>
-          <td><div class="profile-img-box">${getProfileVisual(r.code)}</div></td>
-          <td class="name-cell">${r.name}</td>
-          <td><strong>${r.cut} mm</strong></td>
-          <td><strong>${r.qty}</strong></td>
-          <td class="${colClass}"><strong>${totalM} m</strong></td>
-        </tr>`;
+        return '<tr>' +
+          '<td class="code-cell">' + r.code + '</td>' +
+          '<td><div class="profile-img-box">' + getProfileVisual(r.code) + '</div></td>' +
+          '<td class="name-cell">' + r.name + '</td>' +
+          '<td><strong>' + r.cut + ' mm</strong></td>' +
+          '<td><strong>' + r.qty + '</strong></td>' +
+          '<td class="' + colClass + '"><strong>' + totalM + ' m</strong></td>' +
+          '</tr>';
       }).join('');
-      return `<div class="poz-card ${poz.selected ? '' : 'unchecked-print'}">
-        <div class="poz-header">
-          <div class="poz-title-row">
-            <input type="checkbox" class="poz-checkbox" ${poz.selected ? 'checked' : ''} onchange="togglePozSelect(${idx})" />
-            <span class="poz-badge">Poz #${idx + 1}</span>
-            <span class="sys-main-title">Tema Isıcamlı Sürme Sistem</span>
-          </div>
-          <div class="poz-actions">
-            <button type="button" class="btn-danger" style="padding:5px 10px; font-size:12px;" onclick="deletePoz(${idx})">🗑️ Sil</button>
-          </div>
-        </div>
-        <div class="poz-specs">
-          <span>Sistem: <strong>${SYSTEM_LABELS[poz.sys]}</strong></span>
-          <span>Genişlik: <strong>${poz.width} mm</strong></span>
-          <span>Yükseklik: <strong>${poz.height} mm</strong></span>
-          <span>Adet: <strong>${poz.qty}</strong></span>
-          <span>Renk: <strong>${poz.color}</strong></span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Profil Kodu</th>
-                <th>Şekil</th>
-                <th>Profil Adı</th>
-                <th>Kesim Ölçüsü</th>
-                <th>Toplam Adet</th>
-                <th class="${colClass}">Toplam Ölçü</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        </div>
-        <div class="table-wrap">
-          <table class="cam-table">
-            <thead>
-              <tr>
-                <th>Cam Tipi</th>
-                <th>Cam Genişlik</th>
-                <th>Cam Yükseklik</th>
-                <th>Toplam Cam Adedi</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Isıcam (4+16+4)</strong></td>
-                <td><strong>${calc.cam.w} mm</strong></td>
-                <td><strong>${calc.cam.h} mm</strong></td>
-                <td><strong>${calc.cam.qty} Adet</strong></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>`;
+      return '<div class="poz-card ' + (poz.selected ? '' : 'unchecked-print') + '">' +
+        '<div class="poz-header">' +
+          '<div class="poz-title-row">' +
+            '<input type="checkbox" class="poz-checkbox" ' + (poz.selected ? 'checked' : '') + ' onchange="togglePozSelect(' + idx + ')" />' +
+            '<span class="poz-badge">Poz #' + (idx + 1) + '</span>' +
+            '<span class="sys-main-title">Tema Isıcamlı Sürme Sistem</span>' +
+          '</div>' +
+          '<div class="poz-actions">' +
+            '<button type="button" class="btn-danger" style="padding:5px 10px;font-size:12px;" onclick="deletePoz(' + idx + ')">🗑️ Sil</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="poz-specs">' +
+          '<span>Sistem: <strong>' + SYSTEM_LABELS[poz.sys] + '</strong></span>' +
+          '<span>Genişlik: <strong>' + poz.width + ' mm</strong></span>' +
+          '<span>Yükseklik: <strong>' + poz.height + ' mm</strong></span>' +
+          '<span>Adet: <strong>' + poz.qty + '</strong></span>' +
+          '<span>Renk: <strong>' + poz.color + '</strong></span>' +
+        '</div>' +
+        '<div class="table-wrap">' +
+          '<table>' +
+            '<thead><tr><th>Profil Kodu</th><th>Şekil</th><th>Profil Adı</th><th>Kesim Ölçüsü</th><th>Toplam Adet</th><th class="' + colClass + '">Toplam Ölçü</th></tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>' +
+        '</div>' +
+        '<div class="table-wrap">' +
+          '<table class="cam-table">' +
+            '<thead><tr><th>Cam Tipi</th><th>Cam Genişlik</th><th>Cam Yükseklik</th><th>Toplam Cam Adedi</th></tr></thead>' +
+            '<tbody><tr><td><strong>Isıcam (4+16+4)</strong></td><td><strong>' + calc.cam.w + ' mm</strong></td><td><strong>' + calc.cam.h + ' mm</strong></td><td><strong>' + calc.cam.qty + ' Adet</strong></td></tr></tbody>' +
+          '</table>' +
+        '</div>' +
+      '</div>';
     }).join('');
   }
 
@@ -846,7 +827,7 @@
       alert('Lütfen Genişlik, Yükseklik ve Adet değerlerini giriniz.');
       return;
     }
-    state.pozList.push({ sys, color, width, height, qty, selected: true });
+    state.pozList.push({ sys: sys, color: color, width: width, height: height, qty: qty, selected: true });
     document.getElementById('inWidth').value = '';
     document.getElementById('inHeight').value = '';
     document.getElementById('inQty').value = '';
@@ -893,9 +874,9 @@
     const lines = [state.companyName + ' - Tema Isıcamlı Sürme Sistem', 'Tarih: ' + new Date().toLocaleDateString('tr-TR')];
     selected.forEach(p => {
       const calc = calculateSystem(p.sys, p.width, p.height, p.qty);
-      lines.push(`\n[POZ ${p.no}] ${SYSTEM_LABELS[p.sys]} | ${p.width}x${p.height} mm | Adet: ${p.qty} | ${p.color}`);
-      calc.rows.forEach(r => lines.push(`- ${r.code} (${r.name}): ${r.cut} mm x ${r.qty}`));
-      lines.push(`CAM: ${calc.cam.w} x ${calc.cam.h} mm x ${calc.cam.qty} Adet`);
+      lines.push('\n[POZ ' + p.no + '] ' + SYSTEM_LABELS[p.sys] + ' | ' + p.width + 'x' + p.height + ' mm | Adet: ' + p.qty + ' | ' + p.color);
+      calc.rows.forEach(r => lines.push('- ' + r.code + ' (' + r.name + '): ' + r.cut + ' mm x ' + r.qty));
+      lines.push('CAM: ' + calc.cam.w + ' x ' + calc.cam.h + ' mm x ' + calc.cam.qty + ' Adet');
     });
     return lines.join('\n');
   }
@@ -914,7 +895,6 @@
     }
   }
 
-  /* OCR CANVAS & EXTRACTION */
   const stage = document.getElementById('stage');
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
@@ -951,7 +931,7 @@
     const r = stage.getBoundingClientRect();
     const base = Math.min(r.width / ocrImg.width, r.height / ocrImg.height);
     const s = base * zoom;
-    return { s, w: ocrImg.width * s, h: ocrImg.height * s };
+    return { s: s, w: ocrImg.width * s, h: ocrImg.height * s };
   }
 
   function ocrClamp() {
@@ -975,7 +955,6 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, r.width, r.height);
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 0, r.width
     ctx.fillRect(0, 0, r.width, r.height);
     ctx.drawImage(ocrImg, offsetX, offsetY, d.w, d.h);
     if (selection) {
@@ -1078,7 +1057,7 @@
       const y = Math.max(0, Math.min(ocrImg.height, Math.min(startPt.y, q.y)));
       const right = Math.max(0, Math.min(ocrImg.width, Math.max(startPt.x, q.x)));
       const bottom = Math.max(0, Math.min(ocrImg.height, Math.max(startPt.y, q.y)));
-      selection = { x, y, w: right - x, h: bottom - y };
+      selection = { x: x, y: y, w: right - x, h: bottom - y };
     }
     ocrDraw();
   });
@@ -1317,7 +1296,7 @@
       length = qty;
       qty = tmp;
     }
-    return { length, qty };
+    return { length: length, qty: qty };
   }
 
   function isLogicalRow(length, qty) {
