@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>Profile OCR V5 - Sipariş & Kesim Planı</title>
+<title>Profile OCR V6 - Sipariş & Kesim Planı</title>
 <script>
 (function () {
   var s = document.createElement('script');
@@ -92,7 +92,7 @@ th{color:#93c5fd}
 </head>
 <body>
 <main>
-<h2>قارئ البروفيلات والطلبيات وطريقة القص – V5</h2>
+<h2>قارئ البروفيلات والطلبيات وطريقة القص – V6</h2>
 
 <div class="card">
 <div class="settings">
@@ -128,7 +128,7 @@ th{color:#93c5fd}
 
 <small>
 وضع التحريك: اسحب الصورة بإصبعك بحرية حتى الأطراف.
-وضع التحديد: اسحب مستطيلاً حول جدول البروفيلات ثم اضغط استخراج لإضافتها كـ #1 أو #2.
+وضع التحديد: اسحب مستطيلاً حول الجدول (حتى لو شمل عمود NO) ثم اضغط استخراج لإضافتها كـ #1 أو #2.
 </small>
 
 <div id="stage">
@@ -679,12 +679,12 @@ function extractNumbersFromBlock(blockText) {
 
 function resolveLengthAndQty(nums) {
   if (!nums.length) return { length: '', qty: '' };
-  if (nums.length >= 3 && nums[0] < 100 && nums[1] >= 100) {
-    return { length: nums[1], qty: nums[2] };
-  }
-  let length = nums[0];
-  let qty = nums.length >= 2 ? nums[1] : '';
-  if (qty !== '' && length < 100 && qty >= 100) {
+  if (nums.length === 1) return { length: nums[0], qty: '' };
+
+  let length = nums[nums.length - 2];
+  let qty = nums[nums.length - 1];
+
+  if (length < 100 && qty >= 100) {
     const tmp = length;
     length = qty;
     qty = tmp;
