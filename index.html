@@ -329,8 +329,8 @@
   <section id="paneOcr" class="main-pane">
     <div class="panel no-print">
       <div class="btn-group" style="margin-bottom:10px;">
-        <label class="file-btn btn-primary" for="ocrFile">📷 Resim Seç (OCR #1, #2...)</label>
-        <input id="ocrFile" type="file" accept="image/*" style="display:none;" />
+        <label class="file-btn btn-primary" for="ocrFile">📷 Resim Seç (Tek / Çoklu #1, #2...)</label>
+        <input id="ocrFile" type="file" accept="image/*" multiple style="display:none;" />
         <button type="button" id="ocrPanBtn" class="btn-success" onclick="setOcrMode('pan')">✋ Kaydır</button>
         <button type="button" id="ocrSelectBtn" class="btn-outline" onclick="setOcrMode('select')">⬚ Alan Seç</button>
         <button type="button" class="btn-outline" onclick="ocrFit()">⤢ Sığdır</button>
@@ -339,12 +339,13 @@
         <button type="button" class="btn-danger" onclick="ocrClearSel()">✖ Seçimi Sil</button>
       </div>
       <div style="font-size:12px; color:var(--muted);">
-        İpucu: Profil çizim sütununu dışarıda bırakıp kod, ad, kesim ölçüsü ve adet sütunlarını seçerseniz okuma doğruluğu en yüksek seviyede olur.
+        İpucu: Birden fazla resim seçtiğinizde "Seçili Tüm Resimleri Oku" butonu her resmi sırayla OCR #1, OCR #2... olarak numaralandırıp tabloya ekler.
       </div>
       <div id="stage"><canvas id="canvas"></canvas></div>
-      <div id="ocrStatus">Başlamak için bir tablo resmi seçin.</div>
+      <div id="ocrStatus">Başlamak için bir veya birden fazla tablo resmi seçin.</div>
       <div class="btn-group" style="margin-top:10px;">
         <button type="button" id="ocrExtractBtn" class="btn-success" onclick="runOcrExtract()">🔍 Seçili Alanı Oku ve Ekle</button>
+        <button type="button" id="ocrBatchBtn" class="btn-accent" onclick="runOcrBatch()">📚 Seçili Tüm Resimleri Oku</button>
       </div>
       <div id="sheetsStrip" class="sheets-strip"></div>
     </div>
@@ -909,6 +910,7 @@
   const ocrStatus = document.getElementById('ocrStatus');
 
   let ocrImg = null;
+  let ocrBatchFiles = [];
   let ocrMode = 'pan';
   let zoom = 1;
   let offsetX = 0, offsetY = 0;
@@ -1086,9 +1088,10 @@
   window.addEventListener('resize', () => { if (ocrImg) ocrResize(); });
 
   document.getElementById('ocrFile').onchange = e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
+    ocrBatchFiles = Array.from(e.target.files || []);
+    if (!ocrBatchFiles.length) return;
+    const first = ocrBatchFiles[0];
+    const url = URL.createObjectURL(first);
     const image = new Image();
     image.onload = () => {
       ocrImg = image;
@@ -1098,7 +1101,9 @@
       ocrResize();
       ocrFit();
       URL.revokeObjectURL(url);
-      ocrStatus.textContent = 'Resim hazır. Alan Seç moduna geçip tabloyu çerçeveleyin.';
+      ocrStatus.textContent = ocrBatchFiles.length > 1
+        ? ocrBatchFiles.length + ' resim seçildi. Hepsini sırayla numaralandırıp tabloya eklemek için "Seçili Tüm Resimleri Oku" butonuna basın.'
+        : 'Resim hazır. Alan Seç moduna geçip tabloyu çerçeveleyin.';
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
@@ -1443,7 +1448,9 @@
       return;
     }
     const btn = document.getElementById('ocrExtractBtn');
+    const batchBtn = document.getElementById('ocrBatchBtn');
     btn.disabled = true;
+    batchBtn.disabled = true;
     ocrStatus.textContent = 'Görüntü hazırlanıyor...';
     try {
       if (!worker) {
@@ -1473,6 +1480,79 @@
       ocrStatus.textContent = 'Okuma hatası: ' + (err && err.message ? err.message : err);
     } finally {
       btn.disabled = false;
+      batchBtn.disabled = false;
+    }
+  }
+
+  function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(image);
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error(file.name + ' açılamadı.'));
+      };
+      image.src = url;
+    });
+  }
+
+  async function runOcrBatch() {
+    if (!ocrBatchFiles.length) {
+      ocrStatus.textContent = 'Önce bir veya daha fazla resim seçin.';
+      return;
+    }
+    if (typeof Tesseract === 'undefined') {
+      ocrStatus.textContent = 'OCR motoru yükleniyor, birkaç saniye sonra tekrar deneyin.';
+      return;
+    }
+    const btn = document.getElementById('ocrBatchBtn');
+    const singleBtn = document.getElementById('ocrExtractBtn');
+    btn.disabled = true;
+    singleBtn.disabled = true;
+    const allLogs = [];
+
+    try {
+      if (!worker) {
+        worker = await Tesseract.createWorker('tur+eng', 1);
+        await worker.setParameters({
+          tessedit_pageseg_mode: '6',
+          preserve_interword_spaces: '1'
+        });
+      }
+
+      for (let i = 0; i < ocrBatchFiles.length; i++) {
+        const file = ocrBatchFiles[i];
+        ocrStatus.textContent = 'Okunuyor (' + (i + 1) + '/' + ocrBatchFiles.length + '): ' + file.name;
+        const image = await loadImageFromFile(file);
+        crop.width = image.width;
+        crop.height = image.height;
+        cctx.fillStyle = '#ffffff';
+        cctx.fillRect(0, 0, crop.width, crop.height);
+        cctx.drawImage(image, 0, 0);
+
+        const ocrCanvas = buildOcrCanvas();
+        const res = await worker.recognize(ocrCanvas, {}, { blocks: true, text: true });
+        const text = textFromWordCoords(res.data);
+        const assignedSeq = state.nextOcrSeq;
+        appendOcrSheetFromText(text);
+        allLogs.push('=== OCR #' + assignedSeq + ' (' + file.name + ') ===\n' + text);
+      }
+
+      document.getElementById('ocrRaw').value = allLogs.join('\n\n');
+      ocrStatus.textContent = ocrBatchFiles.length + ' resim sırayla okundu ve tabloya numaralandırılarak eklendi.';
+    } catch (err) {
+      if (worker) {
+        try { await worker.terminate(); } catch (_) {}
+        worker = null;
+      }
+      ocrStatus.textContent = 'Toplu okuma hatası: ' + (err && err.message ? err.message : err);
+    } finally {
+      btn.disabled = false;
+      singleBtn.disabled = false;
     }
   }
 
