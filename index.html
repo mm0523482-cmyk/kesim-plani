@@ -162,8 +162,9 @@
 
     .sheets-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .sheet-chip {
-      background: #f8fafc; border: 1px solid var(--border); border-left: 5px solid var(--sc, #1e3a8a);
-      border-radius: 7px; padding: 5px 10px; font-size: 12px; display: flex; align-items: center; gap: 8px;
+      background: #f8fafc; color: var(--text); border: 1px solid var(--border);
+      border-left: 5px solid var(--sc, #1e3a8a); border-radius: 7px; padding: 5px 10px;
+      font-size: 12px; display: inline-flex; align-items: center; gap: 8px;
     }
     .src-badge {
       display: inline-block; padding: 2px 6px; border-radius: 4px; background: var(--sc, #1e3a8a);
@@ -339,8 +340,9 @@
         <button type="button" class="btn-danger" onclick="ocrClearSel()">✖ Seçimi Sil</button>
       </div>
       <div style="font-size:12px; color:var(--muted);">
-        İpucu: Birden fazla resim seçtiğinizde "Seçili Tüm Resimleri Oku" butonu her resmi sırayla OCR #1, OCR #2... olarak numaralandırıp tabloya ekler.
+        Her resmin kartına (#1, #2, #3...) tıklayıp tablo alanını seçin ve "Seçili Alanı Oku ve Ekle" butonuna basın; her resim kendi numarası ve rengiyle tabloya eklenir.
       </div>
+      <div id="batchGallery" class="sheets-strip"></div>
       <div id="stage"><canvas id="canvas"></canvas></div>
       <div id="ocrStatus">Başlamak için bir veya birden fazla tablo resmi seçin.</div>
       <div class="btn-group" style="margin-top:10px;">
@@ -871,6 +873,8 @@
     state.ocrSheets = [];
     state.ocrItems = [];
     state.nextOcrSeq = 1;
+    doneBatchSeqs.clear();
+    renderBatchGallery();
     document.getElementById('ocrRaw').value = '';
     renderAll();
   }
@@ -911,6 +915,8 @@
 
   let ocrImg = null;
   let ocrBatchFiles = [];
+  let ocrBatchIndex = 0;
+  const doneBatchSeqs = new Set();
   let ocrMode = 'pan';
   let zoom = 1;
   let offsetX = 0, offsetY = 0;
@@ -1087,11 +1093,29 @@
   canvas.addEventListener('pointercancel', stopOcrDrag);
   window.addEventListener('resize', () => { if (ocrImg) ocrResize(); });
 
-  document.getElementById('ocrFile').onchange = e => {
-    ocrBatchFiles = Array.from(e.target.files || []);
-    if (!ocrBatchFiles.length) return;
-    const first = ocrBatchFiles[0];
-    const url = URL.createObjectURL(first);
+  function renderBatchGallery() {
+    const box = document.getElementById('batchGallery');
+    if (!box) return;
+    box.innerHTML = ocrBatchFiles.map((file, idx) => {
+      const seq = idx + 1;
+      const sc = sheetColor(seq);
+      const isDone = doneBatchSeqs.has(seq);
+      const activeStyle = idx === ocrBatchIndex
+        ? 'outline:2px solid ' + sc + ';background:#eff6ff;font-weight:700;'
+        : '';
+      return '<button type="button" class="sheet-chip" style="--sc:' + sc + ';' + activeStyle + '" onclick="selectBatchImage(' + idx + ')">' +
+        '<span class="src-badge" style="--sc:' + sc + '">#' + seq + (isDone ? ' ✓' : '') + '</span>' +
+        '<span>' + file.name + '</span>' +
+        '</button>';
+    }).join('');
+  }
+
+  function selectBatchImage(idx) {
+    if (!ocrBatchFiles[idx]) return;
+    ocrBatchIndex = idx;
+    renderBatchGallery();
+    const file = ocrBatchFiles[idx];
+    const url = URL.createObjectURL(file);
     const image = new Image();
     image.onload = () => {
       ocrImg = image;
@@ -1101,15 +1125,24 @@
       ocrResize();
       ocrFit();
       URL.revokeObjectURL(url);
-      ocrStatus.textContent = ocrBatchFiles.length > 1
-        ? ocrBatchFiles.length + ' resim seçildi. Hepsini sırayla numaralandırıp tabloya eklemek için "Seçili Tüm Resimleri Oku" butonuna basın.'
-        : 'Resim hazır. Alan Seç moduna geçip tabloyu çerçeveleyin.';
+      ocrStatus.textContent = 'Resim #' + (idx + 1) + ' (' + file.name + ') hazır: alanı seçip "Seçili Alanı Oku ve Ekle" butonuna basın.';
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
       ocrStatus.textContent = 'Resim açılamadı.';
     };
     image.src = url;
+  }
+
+  document.getElementById('ocrFile').onchange = e => {
+    ocrBatchFiles = Array.from(e.target.files || []);
+    doneBatchSeqs.clear();
+    ocrBatchIndex = 0;
+    if (!ocrBatchFiles.length) {
+      renderBatchGallery();
+      return;
+    }
+    selectBatchImage(0);
   };
 
   function softenLinesAndDarkenText(ctx2d, width, height) {
@@ -1316,7 +1349,7 @@
     return length !== '' && qty !== '' && Number.isFinite(l) && Number.isInteger(q) && l >= 200 && l <= 6500 && q >= 1 && q <= 50;
   }
 
-  function appendOcrSheetFromText(text) {
+  function appendOcrSheetFromText(text, forcedSeq) {
     const lines = String(text || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
     let width = '-';
     let height = '-';
@@ -1335,7 +1368,13 @@
       }
     }
 
-    const seq = state.nextOcrSeq++;
+    const seq = forcedSeq || state.nextOcrSeq++;
+    if (forcedSeq) {
+      if (forcedSeq >= state.nextOcrSeq) state.nextOcrSeq = forcedSeq + 1;
+      state.ocrSheets = state.ocrSheets.filter(s => s.seq !== seq);
+      state.ocrItems = state.ocrItems.filter(it => it.sheetSeq !== seq);
+    }
+
     const merged = new Map();
 
     for (let i = 0; i < lines.length; i++) {
@@ -1383,6 +1422,7 @@
     }
 
     state.ocrSheets.push({ seq: seq, width: width, height: height, color: color });
+    state.ocrSheets.sort((a, b) => a.seq - b.seq);
     state.ocrItems.push(...merged.values());
     renderAll();
   }
@@ -1435,6 +1475,8 @@
   function deleteOcrSheet(seq) {
     state.ocrSheets = state.ocrSheets.filter(s => s.seq !== seq);
     state.ocrItems = state.ocrItems.filter(it => it.sheetSeq !== seq);
+    doneBatchSeqs.delete(seq);
+    renderBatchGallery();
     renderAll();
   }
 
@@ -1470,8 +1512,13 @@
       const res = await worker.recognize(ocrCanvas, {}, { blocks: true, text: true });
       const text = textFromWordCoords(res.data);
       document.getElementById('ocrRaw').value = text;
-      appendOcrSheetFromText(text);
-      ocrStatus.textContent = 'OCR #' + (state.nextOcrSeq - 1) + ' başarıyla eklendi.';
+      const targetSeq = ocrBatchFiles.length ? (ocrBatchIndex + 1) : null;
+      appendOcrSheetFromText(text, targetSeq);
+      if (targetSeq) {
+        doneBatchSeqs.add(targetSeq);
+        renderBatchGallery();
+      }
+      ocrStatus.textContent = 'OCR #' + (targetSeq || (state.nextOcrSeq - 1)) + ' tabloya eklendi.';
     } catch (err) {
       if (worker) {
         try { await worker.terminate(); } catch (_) {}
@@ -1526,7 +1573,8 @@
 
       for (let i = 0; i < ocrBatchFiles.length; i++) {
         const file = ocrBatchFiles[i];
-        ocrStatus.textContent = 'Okunuyor (' + (i + 1) + '/' + ocrBatchFiles.length + '): ' + file.name;
+        const seq = i + 1;
+        ocrStatus.textContent = 'Okunuyor (' + seq + '/' + ocrBatchFiles.length + '): ' + file.name;
         const image = await loadImageFromFile(file);
         crop.width = image.width;
         crop.height = image.height;
@@ -1537,11 +1585,12 @@
         const ocrCanvas = buildOcrCanvas();
         const res = await worker.recognize(ocrCanvas, {}, { blocks: true, text: true });
         const text = textFromWordCoords(res.data);
-        const assignedSeq = state.nextOcrSeq;
-        appendOcrSheetFromText(text);
-        allLogs.push('=== OCR #' + assignedSeq + ' (' + file.name + ') ===\n' + text);
+        appendOcrSheetFromText(text, seq);
+        doneBatchSeqs.add(seq);
+        allLogs.push('=== OCR #' + seq + ' (' + file.name + ') ===\n' + text);
       }
 
+      renderBatchGallery();
       document.getElementById('ocrRaw').value = allLogs.join('\n\n');
       ocrStatus.textContent = ocrBatchFiles.length + ' resim sırayla okundu ve tabloya numaralandırılarak eklendi.';
     } catch (err) {
@@ -1559,7 +1608,7 @@
   function reparseRawText() {
     const val = document.getElementById('ocrRaw').value.trim();
     if (!val) return;
-    appendOcrSheetFromText(val);
+    appendOcrSheetFromText(val, null);
     ocrStatus.textContent = 'Metin OCR #' + (state.nextOcrSeq - 1) + ' olarak ayrıştırıldı.';
   }
 
